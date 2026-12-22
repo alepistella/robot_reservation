@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Alessandro Pistella
+# SPDX-License-Identifier: Apache-2.0
+# Ask for the exclusive use of the robot.
+string who                              # letters, digits and underscore, a letter first
+string purpose                          # what for, in words
+float64 duration                        # s, how long it is needed
+bool moves                              # the robot will move
+---
+bool success
+string message                          # the cause of a refusal, or the place in the queue
+uint32 id
+uint32 position                         # 0 offered now, 1 the first in the queue
+builtin_interfaces/Time expected_start  # from the declared times; zero when not known

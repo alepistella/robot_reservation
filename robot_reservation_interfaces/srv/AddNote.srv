@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Alessandro Pistella
+# SPDX-License-Identifier: Apache-2.0
+# Write one line of the timeline.
+uint32 id
+string kind                             # STEP, RESULT or ANOMALY
+string text
+---
+bool success
+string message

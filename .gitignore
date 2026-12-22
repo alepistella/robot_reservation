@@ -1,0 +1,7 @@
+__pycache__/
+build/
+install/
+log/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/

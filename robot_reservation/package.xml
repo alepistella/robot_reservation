@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!--
+  SPDX-FileCopyrightText: 2026 Alessandro Pistella
+  SPDX-License-Identifier: Apache-2.0
+-->
+<package format="3">
+  <name>robot_reservation</name>
+  <version>0.1.0</version>
+  <description>Reservation of a robot, for many agents or people that share it: one holder at a time with exclusive control, a queue, a declared time, and the timeline of who commanded what and when, recorded with rosbag2.</description>
+  <maintainer email="alepistella@users.noreply.github.com">Alessandro Pistella</maintainer>
+  <license>Apache-2.0</license>
+  <url type="website">https://github.com/alepistella/robot_reservation</url>
+  <url type="repository">https://github.com/alepistella/robot_reservation</url>
+  <url type="bugtracker">https://github.com/alepistella/robot_reservation/issues</url>
+  <author>Alessandro Pistella</author>
+
+  <exec_depend>builtin_interfaces</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>robot_reservation_interfaces</exec_depend>
+  <exec_depend>rosbag2_interfaces</exec_depend>
+  <exec_depend>rosbag2_py</exec_depend>
+  <exec_depend>rosbag2_storage_default_plugins</exec_depend>
+  <exec_depend>rosbridge_server</exec_depend>
+  <exec_depend>rosidl_runtime_py</exec_depend>
+  <exec_depend>turtlesim</exec_depend>
+
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+  <test_depend>std_msgs</test_depend>
+  <test_depend>std_srvs</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

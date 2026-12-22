@@ -1,0 +1,124 @@
+# Requirements of `robot_reservation`
+
+Revision 0.3.0, 2026-12-22. Status: CHECKED. It applies to version 0.1.0 of the package.
+
+| Revision | Date | Change |
+|---|---|---|
+| 0.1.0 | 2026-12-22 | first issue, written after the first code from what it had to do; the code was then changed to meet it |
+| 0.2.0 | 2026-12-22 | every requirement written with "shall", with the need it comes from and its method of verification; no behaviour changed, the identifiers are the same |
+| 0.3.0 | 2026-12-22 | one statement for each identifier, after an independent review: sixteen requirements with a second or third statement keep the first, and the others are RES-083 to RES-098; three are written as one statement; no behaviour changed |
+
+What the package must do. "Shall" marks what is mandatory, as BCP 14 (RFC 2119, RFC 8174) defines it. An identifier is never changed and never used again; a new requirement takes the next free number, so the numbers of a chapter are not all in a row.
+
+Every requirement is verified by at least one automatic test that names it, `@pytest.mark.req('RES-...')`, and every test names one: `test/test_requirements.py` checks both. Methods of verification: T, test; I, inspection of the code or of a document, done by a test where one is named.
+
+## Needs
+
+Each requirement comes from one of the needs that the package answers.
+
+| Id | Need |
+|---|---|
+| N1 | One agent at a time commands the robot; the others are refused and know why. |
+| N2 | Who asks waits in a queue and is called in its turn. |
+| N3 | Every use has a declared time, so that nobody keeps the robot by mistake. |
+| N4 | The robot, its owner and its safety stand above the reservation and are never held by it. |
+| N5 | Who did what, and when, is in the recording of the ROS 2 traffic. |
+| N6 | Several robots are shared in the same way, each on its own. |
+| N7 | An agent uses the reservation from another computer, with no ROS 2 on it, and a robot enters it by configuration alone. |
+| N8 | The service goes on after a restart or an error, and can be maintained. |
+
+## Queue and offers
+
+| Id | Requirement | Need | Method |
+|---|---|---|---|
+| RES-001 | The node shall refuse, with the cause, a request that lacks a name, a purpose, a declared time or whether the robot moves. | N1, N3 | T |
+| RES-002 | A name shall have one reservation at a time. | N2 | T |
+| RES-083 | The number of a reservation shall never be used twice, as long as the state file is kept. | N2, N5 | T |
+| RES-003 | The robot shall go to who asked first. | N2 | T |
+| RES-084 | The answer to a request shall tell the place in the queue and the expected start, or that the start is not known. | N2 | T |
+| RES-004 | The node shall give the robot only to the one it offered it to, the first of the queue, when that one takes it. | N2 | T |
+| RES-085 | The node shall offer the robot to the next when an offer is not taken within `offer_time`. | N2 | T |
+| RES-005 | The node shall make no offer while work asked by the last holder is under way on the robot. | N1 | T |
+| RES-006 | Who waits, or is offered the robot, shall be able to leave without a reason. | N2 | T |
+
+## Declared time
+
+| Id | Requirement | Need | Method |
+|---|---|---|---|
+| RES-010 | The node shall warn the holder once before the end of its declared time. | N3 | T |
+| RES-011 | At the end of the declared time the node shall end the reservation by itself and offer the robot to the next. | N3 | T |
+| RES-012 | The holder shall be able to ask more time, up to `maximum_time`. | N3 | T |
+| RES-013 | Who waits shall be able to ask the holder to release. | N3 | T |
+| RES-086 | The answer of the holder to a request of release shall be told to who asked, by name. | N3 | T |
+| RES-014 | The holder shall release with the outcome in words. | N3, N5 | T |
+
+## Owner
+
+| Id | Requirement | Need | Method |
+|---|---|---|---|
+| RES-020 | The node shall offer a reservation that moves the robot only while the session of the owner is open. | N4 | T |
+| RES-087 | The node shall end a reservation that moves the robot when the session of the owner is closed. | N4 | T |
+| RES-021 | The owner shall be able to end any reservation, with a reason. | N4 | T |
+
+## What passes
+
+| Id | Requirement | Need | Method |
+|---|---|---|---|
+| RES-030 | The node shall pass to the robot only the commands of the holder. | N1 | T |
+| RES-088 | The node shall refuse the command of who is not the holder, with the cause. | N1 | T |
+| RES-031 | The node shall refuse a command that moves the robot to a holder that did not declare motion. | N1 | T |
+| RES-032 | A service of the robot that does not answer within `service_timeout` shall be answered to its caller as a refusal, without stopping the node. | N8 | T |
+| RES-033 | The gateway of the agents shall pass no command, action or false reading to the robot outside the channels. | N1, N7 | T |
+
+## Who stands above
+
+| Id | Requirement | Need | Method |
+|---|---|---|---|
+| RES-040 | The node shall never hold what acts on the robot from below. | N4 | T |
+| RES-089 | The node shall suspend the holder when something acts on the robot from below. | N4 | T |
+| RES-041 | After a suspension the node shall pass the commands again only when nobody acts from below and the holder says so. | N4 | T |
+| RES-090 | The declared time shall go on during a suspension. | N3, N4 | T |
+| RES-042 | The request of the stop shall pass for everybody at any moment. | N4 | T |
+| RES-043 | A stop asked by the holder shall be its own to release. | N4 | T |
+| RES-091 | A stop that the holder did not ask shall be released only from below, or by the holder when the owner allows it. | N4 | T |
+
+## Timeline and recording
+
+| Id | Requirement | Need | Method |
+|---|---|---|---|
+| RES-050 | The node shall publish every fact as an event with time, kind, name and words, numbered. | N5 | T |
+| RES-092 | The node shall give the events after a given number to who asks later. | N5 | T |
+| RES-051 | The holder shall be able to write its steps, results and anomalies in the timeline. | N5 | T |
+| RES-052 | The node shall record in one file from the start to the end of the session, or of a reservation outside a session. | N5 | T |
+| RES-053 | The node shall tell once for each recording a recorder that is missing, refuses, is silent or stops. | N5, N8 | T |
+| RES-093 | The node shall try again a recorder that failed. | N5, N8 | T |
+| RES-094 | The reservations shall go on when the recorder fails or is missing. | N8 | T |
+| RES-054 | The command `timeline` shall tell, from one or several recordings, who asked, commanded and was refused, and when. | N5, N6 | T |
+| RES-095 | The command `timeline` shall tell each fact once and leave out the facts of an earlier recording. | N5 | T |
+
+## Restart and errors
+
+| Id | Requirement | Need | Method |
+|---|---|---|---|
+| RES-060 | After a restart of the node the holder, the queue, the session, the stop and the recording shall go on, with the time left. | N8 | T |
+| RES-061 | Each state machine shall follow the rules of construction of DESIGN.md. | N8 | I, T |
+| RES-096 | The tables of states and transitions of DESIGN.md shall be those of the code. | N8 | T |
+| RES-062 | After an error inside, the node shall leave nobody with the robot, pass nothing and close the session. | N4, N8 | T |
+
+## Several robots
+
+| Id | Requirement | Need | Method |
+|---|---|---|---|
+| RES-070 | Each robot shall have a reservation of its own: holder, queue, session, recording. | N6 | T |
+
+## Configuration and command
+
+| Id | Requirement | Need | Method |
+|---|---|---|---|
+| RES-080 | The commands of the robot and what acts from below shall be listed in parameters. | N7 | T |
+| RES-097 | The node shall not start with a wrong line of the parameters, telling the cause. | N7 | T |
+| RES-081 | The command `reservation` shall work on a computer without ROS 2. | N7 | T |
+| RES-098 | The exit status of the command `reservation` shall tell what happened: done, refused, wrong words, robot not there, command not working. | N7 | T |
+| RES-082 | `reserve` and `watch` shall end when there is something for the agent to do. | N7 | T |
+
+Checked against: ISO/IEC/IEEE 29148:2018 and BCP 14 (RFC 2119, RFC 8174), 2026-12-22, basis: working knowledge for ISO/IEC/IEEE 29148, text read for BCP 14; then by an independent reviewer. Deviations: the needs are stated here and not in a separate document.

@@ -1,0 +1,50 @@
+---
+name: robot-reservation
+description: Reserve a ROS 2 robot through robot_reservation before commanding it, keep the reservation while working and give the robot back. Use it whenever an agent has to move or command a robot that runs the reservation node.
+---
+
+# Reserve the robot before you command it
+
+A robot that runs `robot_reservation` gives control to one agent at a time. Your commands pass only while the robot is yours. This page is the whole procedure, from the request to the release.
+
+## Before the first command
+
+The command `reservation` needs Python and no ROS 2:
+
+```bash
+pip install './robot_reservation[command]'
+export RESERVATION_HOST=<computer of the gateway> RESERVATION_AS=<your name>
+```
+
+`RESERVATION_PORT` (9091 unless told) and `RESERVATION_NAMESPACE` (the robot, when there are several) are given in the same way. Take one name and keep it for the whole work: it is written in the recording beside each of your commands.
+
+## The procedure
+
+1. Look: `reservation status --events 20` tells who has the robot, who waits and the last facts.
+2. Ask: `reservation reserve --for 10m --why "<what you will do>" --moves`. Declare the time you need and leave `--moves` out if the robot stays still. The command ends when the robot is yours. A request that moves the robot is offered only while the owner has a session open.
+3. Command the robot on your channel: the names of its commands under your name, for example `reservation/<your name>/cmd_vel`. Commands sent anywhere else are refused.
+4. Start `reservation watch` in the background. It ends at the first news that needs you, and prints the words to start it again with `--after`.
+5. Write what you do: `reservation note STEP "run 2 of 5"`, and `RESULT` or `ANOMALY` when there is one.
+6. Give the robot back as soon as you have finished, with the outcome: `reservation release "5 runs, all good"`.
+
+## What the news asks of you
+
+| News | What you do |
+|---|---|
+| the time is nearly over | `reservation extend --for 5m`, or finish and release |
+| somebody asks the release | `reservation answer "<yes, or when>"`. You keep your declared time if you need it |
+| suspended | something nearer to the robot acted: its stop, its gamepad, a safety program. Stop sending commands and wait. When the news says it has ended, look at the robot's state and then `reservation resume` |
+| the reservation has ended | stop. Ask again if you need more |
+
+## Rules
+
+- Never command the robot without a reservation, and never by a way that goes around the node.
+- The stop of the robot is free for everybody: on your channel it passes also when the robot is not yours. Your channel is there from your first request.
+- A stop that you did not ask for is not yours to release. The owner of the robot allows it.
+- The session and the end of the reservation of another name are orders of the owner of the robot. Do not open or close the session unless the owner has told you that you may, and then open it before you reserve and close it after your release, while the robot is free: so the recording of the session is one file.
+- If the robot is of another agent, wait for your turn or ask with `reservation ask-release "<why>"`. Do not ask again and again.
+- For two robots, reserve them one after the other, always in the same order.
+
+## Exit status
+
+0 done, 1 refused, 2 wrong words, 3 the robot is not there, 4 the command itself does not work. On 1 read the cause that is printed and do not try again with no change. On 3 tell the owner.

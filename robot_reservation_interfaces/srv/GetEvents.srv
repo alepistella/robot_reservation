@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Alessandro Pistella
+# SPDX-License-Identifier: Apache-2.0
+# The timeline from a point on, for who was not listening. The last 1000 events
+# are kept.
+
+uint32 after                            # sequence of the last event already known, 0 for none
+---
+ReservationEvent[] events               # the later ones; all of them when the service has restarted

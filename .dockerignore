@@ -1,0 +1,5 @@
+.git
+**/__pycache__
+docs
+**/.ruff_cache
+**/.mypy_cache

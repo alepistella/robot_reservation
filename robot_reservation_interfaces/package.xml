@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!--
+  SPDX-FileCopyrightText: 2026 Alessandro Pistella
+  SPDX-License-Identifier: Apache-2.0
+-->
+<package format="3">
+  <name>robot_reservation_interfaces</name>
+  <version>0.1.0</version>
+  <description>Messages and services to reserve a robot, for agents that test it in parallel.</description>
+  <maintainer email="alepistella@users.noreply.github.com">Alessandro Pistella</maintainer>
+  <license>Apache-2.0</license>
+  <url type="website">https://github.com/alepistella/robot_reservation</url>
+  <url type="repository">https://github.com/alepistella/robot_reservation</url>
+  <url type="bugtracker">https://github.com/alepistella/robot_reservation/issues</url>
+  <author>Alessandro Pistella</author>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>rosidl_default_generators</buildtool_depend>
+
+  <depend>builtin_interfaces</depend>
+
+  <exec_depend>rosidl_default_runtime</exec_depend>
+
+  <member_of_group>rosidl_interface_packages</member_of_group>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

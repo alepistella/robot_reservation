@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Alessandro Pistella
+# SPDX-License-Identifier: Apache-2.0
+# Open or close the session in which the robot may move.
+bool open
+string text                             # the words of the owner
+---
+bool success
+string message

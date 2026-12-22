@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">How robot_reservation works</title>
+  <desc id="d">Agent alfa and agent beta each send their commands on their own channel to the reservation node. The node passes to the robot only the commands of the holder. The programs of the robot, its gamepad and its stop reach the robot directly, and the node sees when they act. The data of the robot go to everybody.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#a9b5ac"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b0c98a"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ec956b"/></marker>
+  </defs>
+  <rect width="1200" height="500" rx="10" fill="#111714"/>
+
+  <!-- data, for everybody -->
+  <path d="M1010 130V48H36V310H68" fill="none" stroke="#a9b5ac" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round" marker-end="url(#a)"/>
+  <path d="M36 170H68" fill="none" stroke="#a9b5ac" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round" marker-end="url(#a)"/>
+  <text x="560" y="36" font-size="19" fill="#a9b5ac" text-anchor="middle">data of the robot, for everybody</text>
+
+  <!-- agents -->
+  <rect x="70" y="130" width="220" height="80" rx="8" fill="#19211d" stroke="#efba78" stroke-width="2.5"/>
+  <text x="180" y="163" font-size="17" fill="#a9b5ac" text-anchor="middle">agent</text>
+  <text x="180" y="192" font-size="26" font-weight="650" fill="#efba78" text-anchor="middle">alfa</text>
+  <rect x="70" y="270" width="220" height="80" rx="8" fill="#19211d" stroke="#8fc3e0" stroke-width="2.5"/>
+  <text x="180" y="303" font-size="17" fill="#a9b5ac" text-anchor="middle">agent</text>
+  <text x="180" y="332" font-size="26" font-weight="650" fill="#8fc3e0" text-anchor="middle">beta</text>
+
+  <!-- channels -->
+  <path d="M290 170H400V215H488" fill="none" stroke="#efba78" stroke-width="3" marker-end="url(#a)"/>
+  <path d="M290 310H400V265H488" fill="none" stroke="#8fc3e0" stroke-width="3" marker-end="url(#a)"/>
+  <text x="300" y="118" font-size="18" fill="#efba78">reservation/alfa/cmd_vel</text>
+  <text x="300" y="376" font-size="18" fill="#8fc3e0">reservation/beta/cmd_vel</text>
+
+  <!-- node -->
+  <rect x="490" y="160" width="250" height="160" rx="10" fill="#222d26" stroke="#b0c98a" stroke-width="3"/>
+  <text x="615" y="222" font-size="26" font-weight="650" fill="#b0c98a" text-anchor="middle">reservation node</text>
+  <text x="615" y="254" font-size="18" fill="#e1e7df" text-anchor="middle">one holder, a queue,</text>
+  <text x="615" y="278" font-size="18" fill="#e1e7df" text-anchor="middle">a declared time</text>
+
+  <!-- to the robot -->
+  <path d="M740 240H898" fill="none" stroke="#b0c98a" stroke-width="3" marker-end="url(#g)"/>
+  <text x="820" y="200" font-size="18" fill="#b0c98a" text-anchor="middle">cmd_vel, only</text>
+  <text x="820" y="223" font-size="18" fill="#b0c98a" text-anchor="middle">from the holder</text>
+
+  <!-- robot -->
+  <rect x="900" y="130" width="220" height="220" rx="10" fill="#19211d" stroke="#e1e7df" stroke-width="2.5"/>
+  <text x="1010" y="212" font-size="28" font-weight="650" fill="#e1e7df" text-anchor="middle">robot</text>
+  <rect x="922" y="244" width="176" height="84" rx="6" fill="#222d26" stroke="#ec956b" stroke-width="2"/>
+  <text x="1010" y="272" font-size="16" fill="#ec956b" text-anchor="middle">its programs,</text>
+  <text x="1010" y="293" font-size="16" fill="#ec956b" text-anchor="middle">its gamepad,</text>
+  <text x="1010" y="314" font-size="16" fill="#ec956b" text-anchor="middle">its stop</text>
+
+  <!-- who acts from below -->
+  <path d="M1010 350V430H615V322" fill="none" stroke="#ec956b" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#o)"/>
+  <text x="812" y="460" font-size="18" fill="#ec956b" text-anchor="middle">when one of them acts, the node suspends the holder</text>
+</svg>

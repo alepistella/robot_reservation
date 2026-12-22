@@ -1,0 +1,15 @@
+# Formatter configuration: PEP 8 with the ROS 2 choices (single quotes, one
+# import per line, lines up to 99 characters).
+line-length = 99
+
+[format]
+quote-style = "single"
+
+[lint]
+select = ["I"]
+
+[lint.isort]
+force-single-line = true
+force-sort-within-sections = true
+order-by-type = false
+known-first-party = ["robot_reservation"]

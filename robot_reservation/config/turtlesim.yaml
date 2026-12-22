@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Alessandro Pistella
+# SPDX-License-Identifier: Apache-2.0
+#
+# The turtle of turtlesim behind a reservation. To put your robot in its place,
+# list its commands: the topics and the services that change something.
+# Names are in the namespace of the node.
+/**/reservation:
+  ros__parameters:
+    offer_time: 5.0        # s, to take an offer
+    warning_time: 10.0     # s, before the end of the declared time
+    maximum_time: 600.0    # s, longest declared time
+    # <type> <name> [moves] [stop] [stop_release]
+    topics:
+      - geometry_msgs/msg/Twist cmd_vel moves
+    services:
+      - turtlesim/srv/SetPen set_pen
+      - turtlesim/srv/TeleportAbsolute teleport_absolute moves
+    # <label> <type> <topic> <field> <value> <suspend|busy|stop> [latched]
+    # A robot with an emergency stop on a topic adds, for example:
+    #   - stop std_msgs/msg/Bool emergency data true stop latched
+    watches: ['']

@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Alessandro Pistella
+# SPDX-License-Identifier: Apache-2.0
+# One act on a reservation: take, release, ask_release, answer, resume, end, allow_stop_release.
+uint32 id
+string text                             # outcome, reason or answer, in words
+---
+bool success
+string message

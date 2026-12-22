@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Alessandro Pistella
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licence and author of the files that cannot carry their own lines.
+# The source files carry them in their header.
+version = 1
+SPDX-PackageName = "robot_reservation"
+SPDX-PackageSupplier = "Alessandro Pistella"
+SPDX-PackageDownloadLocation = "https://github.com/alepistella/robot_reservation"
+
+# Documents, change logs, configuration and package markers
+[[annotations]]
+path = [
+    "**/*.md",
+    "**/*.rst",
+    "CITATION.cff",
+    "NOTICE",
+    ".gitignore",
+    ".dockerignore",
+    "ruff.toml",
+    "robot_reservation/setup.cfg",
+    "robot_reservation/resource/robot_reservation",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Alessandro Pistella"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Animations and videos, drawn from recorded runs of the demo, and drawings
+[[annotations]]
+path = ["docs/images/*.gif", "docs/images/*.svg", "docs/videos/*.mp4"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Alessandro Pistella"
+SPDX-License-Identifier = "Apache-2.0"

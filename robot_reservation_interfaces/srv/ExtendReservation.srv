@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Alessandro Pistella
+# SPDX-License-Identifier: Apache-2.0
+# Ask more time for the reservation in course.
+uint32 id
+float64 duration                        # s, added to the declared time
+---
+bool success
+string message

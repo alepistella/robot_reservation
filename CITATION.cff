@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "robot_reservation: exclusive control of one ROS 2 robot for many agents"
+type: software
+version: 0.1.0
+date-released: 2026-12-22
+authors:
+  - family-names: Pistella
+    given-names: Alessandro
+repository-code: "https://github.com/alepistella/robot_reservation"
+license: Apache-2.0
+keywords: [ROS 2, robotics, reservation, lease, arbitration, multi-agent, rosbag2, rosbridge]

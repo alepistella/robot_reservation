@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Alessandro Pistella
+# SPDX-License-Identifier: Apache-2.0
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  licences:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Licence and author of every file (REUSE)
+        uses: fsfe/reuse-action@v6
+
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ros: [jazzy, lyrical]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build on a clean ROS 2
+        run: docker build --build-arg ROS_DISTRO=${{ matrix.ros }} -t robot_reservation .
+      - name: Style, types, tests, coverage and demo
+        run: docker run --rm robot_reservation tools/check.sh
