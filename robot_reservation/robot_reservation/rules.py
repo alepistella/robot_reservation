@@ -391,8 +391,16 @@ class Reservations(StateMachine):
     def stop_release_refusal(self) -> str | None:
         """Return why the holder may not release the stop, None when it may."""
         if STOP in self.above:
-            return 'the stop was set from above: who set it, or the owner, releases it'
+            return (
+                'not passed: this stop was not asked by the holder; it is released on the'
+                ' robot itself, or here after the owner allows it (allow_stop_release)'
+            )
         return None
+
+    def has_robot(self, who: str) -> bool:
+        """Return whether this name has taken the robot."""
+        taken = self.state not in (states.IDLE, states.OFFERED)
+        return taken and self.holder is not None and self.holder.who == who
 
     # ---- what passes ---------------------------------------------------------------
     def refusal(self, who: str, moves: bool) -> str | None:

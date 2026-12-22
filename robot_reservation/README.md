@@ -15,7 +15,7 @@ How it is built: [DESIGN.md](DESIGN.md). What it must do, and the tests that che
 
 ## Who stands above
 
-The nearer to the robot, the more important. The programs that run on the robot, its gamepad, its page and its stop do not go through this node and are never held by it. When one of them acts, the node sees it and suspends the holder: its commands wait until nobody acts any more and the holder says `resume`. A stop set from below is not released by the holder, unless the owner of the robot allows it.
+The nearer to the robot, the more important. The programs that run on the robot, its gamepad, its page and its stop do not go through this node and are never held by it. When one of them acts, the node sees it and suspends the holder: its commands wait until nobody acts any more and the holder says `resume`. A stop that the holder did not ask, set from below or asked by another agent or with the robot free, is not released on a channel: it is released on the robot itself, or by the holder after the owner allows it with `reservation allow-stop-release`. The refusal says so.
 
 This is a tool for agents that cooperate. It is no protection against somebody who does not want to: who reaches the robot by another way can command it.
 

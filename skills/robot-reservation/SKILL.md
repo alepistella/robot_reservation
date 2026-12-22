@@ -40,7 +40,7 @@ export RESERVATION_HOST=<computer of the gateway> RESERVATION_AS=<your name>
 
 - Never command the robot without a reservation, and never by a way that goes around the node.
 - The stop of the robot is free for everybody: on your channel it passes also when the robot is not yours. Your channel is there from your first request.
-- A stop that you did not ask for is not yours to release. The owner of the robot allows it.
+- A stop that you asked while the robot was yours is yours to release on your channel. Any other stop, also one that you asked before you took the robot, is not: it is released on the robot itself, or by you after the owner allows it with `reservation allow-stop-release`.
 - The session and the end of the reservation of another name are orders of the owner of the robot. Do not open or close the session unless the owner has told you that you may, and then open it before you reserve and close it after your release, while the robot is free: so the recording of the session is one file.
 - If the robot is of another agent, wait for your turn or ask with `reservation ask-release "<why>"`. Do not ask again and again.
 - For two robots, reserve them one after the other, always in the same order.

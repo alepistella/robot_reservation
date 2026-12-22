@@ -254,8 +254,9 @@ class Channels(StateMachine):
         if 'stop' in command.flags:
             return None  # the stop is free for everybody, at any moment
         cause = self._rules.refusal(who, 'moves' in command.flags)
-        if cause is None and 'stop_release' in command.flags:
-            cause = self._rules.stop_release_refusal()
+        if 'stop_release' in command.flags and self._rules.has_robot(who):
+            # the holder is told who can release the stop, not only that it is suspended
+            cause = self._rules.stop_release_refusal() or cause
         if cause is not None and (who, command.name) not in self._told:
             self._told.add((who, command.name))
             self._write('REFUSED', who, '%s %s' % (command.name, cause))

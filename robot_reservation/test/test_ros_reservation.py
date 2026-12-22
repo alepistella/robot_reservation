@@ -163,7 +163,7 @@ class Robot:
         """Call a service as an agent does."""
         client = self.node.create_client(kind, 'reservation/' + name, callback_group=self.group)
         try:
-            assert self.spin(5.0, client.service_is_ready), name
+            assert self.spin(15.0, client.service_is_ready), name  # discovery on a busy runner
             future = client.call_async(kind.Request(**fields))
             assert self.spin(5.0, future.done), name
             return future.result()
@@ -184,6 +184,11 @@ class Robot:
 
     def hold(self, who: str, seconds: float = 60.0, moves: bool = False) -> int:
         """Ask and take the robot."""
+        take = self.node.create_client(ReservationCommand, 'reservation/take')
+        try:  # found before the offer starts to count
+            assert self.spin(15.0, take.service_is_ready)
+        finally:
+            self.node.destroy_client(take)
         number = self.ask(who, seconds, moves)
         assert self.act('take', number).success
         return number
@@ -308,7 +313,9 @@ def test_own_stop_and_stop_from_above(robot: Any) -> None:
     robot.stop.publish(Bool(data=True))
     assert robot.status(ReservationState.SUSPENDED)
     robot.calls.clear()
-    assert not robot.call(Trigger, 'alfa/stop/release').success
+    refused = robot.call(Trigger, 'alfa/stop/release')
+    assert not refused.success
+    assert 'allow_stop_release' in refused.message  # who can release it, and how
     assert robot.calls == []
     assert robot.act('allow_stop_release', number, 'he says yes').success
     assert robot.act('resume', number).success
