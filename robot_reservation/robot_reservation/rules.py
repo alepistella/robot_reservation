@@ -370,7 +370,8 @@ class Reservations(StateMachine):
         """
         before, self._stop = self._stop, is_set
         if not is_set:
-            self._own_stop = None
+            if before:  # released: a request of before covers no later stop
+                self._own_stop = None
             self.set_above(now, STOP, False)
         elif before is False:
             own = self._own_stop is not None and now - self._own_stop <= OWN_STOP_S

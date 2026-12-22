@@ -487,6 +487,18 @@ def test_stop_of_the_holder_is_its_own(desk: Desk) -> None:
 
 
 @pytest.mark.req('RES-043')
+def test_own_stop_asked_before_the_stop_is_first_read(desk: Desk) -> None:
+    """The first reading of a stop that is not set does not forget the request of the holder."""
+    desk.hold('alfa')
+    desk.rules.own_stop(desk.now, 'alfa')
+    desk.rules.set_stop(desk.now, False)
+    desk.rules.set_stop(desk.now, False)
+    desk.rules.set_stop(desk.now, True)
+    assert desk.rules.status == 'ACTIVE'
+    assert desk.rules.stop_release_refusal() is None
+
+
+@pytest.mark.req('RES-043')
 def test_own_stop_does_not_cover_a_later_one(desk: Desk) -> None:
     """The next stop, once the own one is released, comes from above."""
     desk.hold('alfa')
