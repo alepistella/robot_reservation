@@ -27,7 +27,7 @@ SPDX-License-Identifier = "Apache-2.0"
 
 # Animations and videos, drawn from recorded runs of the demo, and drawings
 [[annotations]]
-path = ["docs/images/*.gif", "docs/images/*.svg", "docs/videos/*.mp4"]
+path = ["docs/images/*.gif", "docs/images/*.svg", "docs/images/*.png", "docs/videos/*.mp4"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Alessandro Pistella"
 SPDX-License-Identifier = "Apache-2.0"

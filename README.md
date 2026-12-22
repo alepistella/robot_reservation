@@ -1,4 +1,4 @@
-# robot_reservation: one ROS 2 robot, many agents, one in control at a time
+# ![Robot Reservation: one ROS 2 robot, many agents, one in control at a time](docs/images/title.png)
 
 [![ci](https://github.com/alepistella/robot_reservation/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alepistella/robot_reservation/actions/workflows/ci.yml)
 [![ROS 2 Jazzy](https://img.shields.io/badge/ROS%202-Jazzy-22314E?logo=ros)](https://docs.ros.org/en/jazzy/)
