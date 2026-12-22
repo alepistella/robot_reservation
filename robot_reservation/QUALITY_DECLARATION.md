@@ -24,4 +24,4 @@ The evidence is from simulated robots. The service is no safety function: the st
 
 Status: CHECKED.
 
-Checked against: REP 2004 (active), 2026-12-22, basis: working knowledge. Deviations: the requirements are grouped by chapter.
+Checked against: REP 2004 (active), 2026-12-22. Deviations: the requirements are grouped by chapter.

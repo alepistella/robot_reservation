@@ -89,4 +89,4 @@ An agent that needs two robots reserves them one after the other. Two agents tha
 
 Checked by `test/test_machine.py`: the tables of this file against `states.py`, and rule 2.
 
-Checked against: the ROS 2 developer guide and code style (living, read for Jazzy and Lyrical) and the tables of `states.py`, 2026-12-22, basis: text read; the tables by `test/test_machine.py`. Deviations: the four differences from the rules of construction are listed above, each with its reason.
+Checked against: the ROS 2 developer guide and code style (living, read for Jazzy and Lyrical) and the tables of `states.py`, 2026-12-22; the tables by `test/test_machine.py`. Deviations: the four differences from the rules of construction are listed above, each with its reason.
