@@ -17,7 +17,7 @@ Topics
     ~/events    the timeline, latched, the last 1000
 Services
     ~/request ~/take ~/release ~/extend ~/ask_release ~/answer ~/resume ~/note
-    ~/session ~/end ~/allow_stop_release ~/get_events
+    ~/session ~/end ~/allow_stop_release ~/get_events ~/record
 Channel of each name that asked once
     ~/<who>/<name of the command>    topics and services listed in the parameters
 """
@@ -35,6 +35,7 @@ import rclpy
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from std_srvs.srv import SetBool
 
 from robot_reservation.channels import Channels
 from robot_reservation.channels import latched
@@ -62,7 +63,17 @@ from robot_reservation_interfaces.srv import SetSession
 STEP_S = 0.1
 KEPT_EVENTS = 1000
 ACTS = ('take', 'release', 'ask_release', 'answer', 'resume', 'end', 'allow_stop_release')
-OWN_NAMES = (*ACTS, 'state', 'events', 'request', 'extend', 'note', 'session', 'get_events')
+OWN_NAMES = (
+    *ACTS,
+    'state',
+    'events',
+    'request',
+    'extend',
+    'note',
+    'session',
+    'get_events',
+    'record',
+)
 
 
 def time_message(seconds: float) -> Time:
@@ -104,6 +115,7 @@ class ReservationNode(Node):
         # The executor has one thread, so no data needs a lock.
         self._group = ReentrantCallbackGroup()
         self.rules = Reservations(limits, OWN_NAMES, self._log)
+        self.rules.record_reservations = bool(self._value('record_reservations', True))
         self._channels = Channels(self, robot, self.rules, self._write, self._group, self._log)
         self._recorder = Recorder(
             self,
@@ -164,6 +176,7 @@ class ReservationNode(Node):
         serve(ExtendReservation, 'extend', self._on_extend)
         serve(AddNote, 'note', self._on_note)
         serve(SetSession, 'session', self._on_session)
+        serve(SetBool, 'record', self._on_record)
         serve(GetEvents, 'get_events', self._on_get_events)
         for name in ACTS:
             serve(ReservationCommand, name, self._act(name))
@@ -200,6 +213,12 @@ class ReservationNode(Node):
         self._tell()
         return fill(response, answer)
 
+    def _on_record(self, request: Any, response: Any) -> Any:
+        """Start or end a recording that needs no reservation."""
+        answer = self.rules.set_recording(request.data)
+        self._save()
+        return fill(response, answer)
+
     def _on_get_events(self, request: Any, response: Any) -> Any:
         """Return the events after one, all of them if it is of before a restart."""
         after = request.after if request.after <= self._sequence else 0
@@ -213,7 +232,8 @@ class ReservationNode(Node):
             """Answer one act of an agent or of the owner."""
             if name == 'take':
                 answer = self.rules.take(self._now(), request.id)
-                if answer.success and self._recorder.recorder and not self._recorder.recording:
+                missing = self._recorder.recorder and not self._recorder.recording
+                if answer.success and missing and self.rules.recording_wanted:
                     answer.message += '; NOT RECORDED: the recorder does not work'
             else:
                 answer = getattr(self.rules, name)(self._now(), request.id, request.text)
@@ -245,7 +265,9 @@ class ReservationNode(Node):
 
     def _hold_offers(self) -> None:
         """Offer the robot only with the last work ended and the recorder at its place."""
-        self.rules.hold_offers = self._channels.settling or self._recorder.settling
+        # With the reservations recorded, also before the first one asks for a file.
+        records = self.rules.record_reservations or self.rules.recording_wanted
+        self.rules.hold_offers = self._channels.settling or (records and self._recorder.settling)
 
     def _label(self) -> str:
         """Return the name of the next recording."""

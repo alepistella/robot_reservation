@@ -31,6 +31,7 @@ from rosbag2_interfaces.srv import Record  # noqa: E402
 from rosbag2_interfaces.srv import Resume  # noqa: E402
 from rosbag2_interfaces.srv import Stop  # noqa: E402
 from std_msgs.msg import Bool  # noqa: E402
+from std_srvs.srv import SetBool  # noqa: E402
 from std_srvs.srv import Trigger  # noqa: E402
 
 from robot_reservation_interfaces.msg import ReservationEvent  # noqa: E402
@@ -599,5 +600,63 @@ def test_recorder_starts_and_stops_with_the_session(
         # the state may still tell the file of before: wait for what is asked of the recorder
         assert robot.spin(5.0, lambda: asked[:2] == ['stop', 'resume'])
         assert robot.spin(5.0, lambda: robot.states[-1].recording)
+    finally:
+        robot.close()
+
+
+@pytest.mark.req('RES-099', 'RES-100', 'RES-060')
+def test_recording_on_request_with_nobody_and_beside_a_holder(tmp_path: Path) -> None:
+    """The file starts on request and only so, goes on after a restart, and ends on request."""
+    robot = Robot(
+        't_on_request',
+        tmp_path,
+        recorder='recorder',
+        recording_directory='/tmp/bags',
+        record_reservations=False,
+        state_file=str(tmp_path / 'state.json'),
+    )
+    asked: list[str] = []
+
+    def record(message: Any, response: Any) -> Any:
+        """Note the file asked and answer that it is recorded."""
+        asked.append(message.uri)
+        response.return_code = 0
+        return response
+
+    def told(name: str) -> Callable[[Any, Any], Any]:
+        """Return a callback that notes the name of the service called."""
+        return lambda message, response: (asked.append(name), response)[1]
+
+    record_service = robot.node.create_client(SetBool, 'reservation/record')
+
+    def ask(wanted: bool) -> Any:
+        """Ask the start or the end of a recording."""
+        assert robot.spin(5.0, record_service.service_is_ready)
+        future = record_service.call_async(SetBool.Request(data=wanted))
+        assert robot.spin(5.0, future.done)
+        return future.result()
+
+    try:
+        robot.node.create_service(Stop, 'recorder/stop', told('stop'))
+        robot.node.create_service(Record, 'recorder/record', record)
+        robot.node.create_service(Resume, 'recorder/resume', told('resume'))
+        robot.node.create_service(IsPaused, 'recorder/is_paused', lambda _, response: response)
+        number = robot.ask('alfa')
+        assert robot.status(ReservationState.OFFERED)
+        assert robot.act('take', number).message == 'yours'
+        assert asked == [] and not robot.states[-1].recording
+        assert ask(True).success
+        assert robot.spin(5.0, lambda: robot.states[-1].recording)
+        assert asked[:2] == ['stop', 'resume'] and asked[2].startswith('/tmp/bags/')
+        assert not ask(True).success
+        assert robot.act('release', number, 'done').success
+        robot.halt(signal.SIGKILL)
+        asked.clear()
+        robot.start()
+        assert robot.spin(5.0, lambda: robot.states[-1].recording)
+        assert asked == []
+        assert ask(False).success
+        assert robot.spin(5.0, lambda: asked == ['stop'] and not robot.states[-1].recording)
+        assert not ask(False).success
     finally:
         robot.close()

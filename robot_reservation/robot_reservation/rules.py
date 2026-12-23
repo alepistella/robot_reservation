@@ -106,6 +106,8 @@ class Reservations(StateMachine):
         self.holder: Entry | None = None
         self.queue: list[Entry] = []
         self.session_open = False
+        self.recording_asked = False  # by a request, whoever has the robot
+        self.record_reservations = True  # input: a reservation outside a session is recorded
         self.above: dict[str, str] = {}  # what acts now, and its effect: suspend or busy
         self.hold_offers = False  # input: work of the last holder is still under way
         self._last_id = 0
@@ -320,6 +322,17 @@ class Reservations(StateMachine):
             self._close(now, 'ENDED', self.holder, 'session closed')
         return Answer(True, 'session %s' % ('open' if is_open else 'closed'))
 
+    def set_recording(self, asked: bool) -> Answer:
+        """Start or end a recording that needs no reservation and makes nobody wait."""
+        if not self.ready:
+            return Answer(False, STARTING)
+        if asked and self.recording_wanted:
+            return Answer(False, 'something is recorded already')
+        if asked == self.recording_asked:
+            return Answer(False, 'no recording was asked')
+        self.recording_asked = asked
+        return Answer(True, 'recording asked' if asked else 'end of the recording asked')
+
     def end(self, now: float, number: int, reason: str) -> Answer:
         """End any reservation on the word of the owner."""
         entry = self._find(number)
@@ -420,8 +433,9 @@ class Reservations(StateMachine):
     @property
     def recording_wanted(self) -> bool:
         """Return whether there is, or is about to be, something to record."""
-        may_start = any(not entry.moves for entry in self.queue)
-        return self.session_open or self.holder is not None or may_start
+        if self.session_open or self.recording_asked or not self.record_reservations:
+            return self.session_open or self.recording_asked
+        return self.holder is not None or any(not entry.moves for entry in self.queue)
 
     def expected_start(self, now: float, wanted: Entry) -> float:
         """Return when an entry of the queue should start, 0 when it waits for the session."""
@@ -449,6 +463,7 @@ class Reservations(StateMachine):
             'time': now,
             'last_id': self._last_id,
             'session_open': self.session_open,
+            'recording_asked': self.recording_asked,
             'state': self.state,
             'holder': asdict(self.holder) if self.holder is not None else None,
             'queue': [asdict(entry) for entry in self.queue],
@@ -469,6 +484,8 @@ class Reservations(StateMachine):
         state = int(saved['state'])
         self._last_id = int(saved['last_id'])
         self.session_open = bool(saved['session_open'])
+        # a file of a version before this one has no such line
+        self.recording_asked = bool(saved.get('recording_asked', False))
         self.queue = [Entry(**entry) for entry in saved['queue']]
         self.holder = Entry(**saved['holder']) if saved['holder'] is not None else None
         if (self.holder is not None) != (state in STATUS):

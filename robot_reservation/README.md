@@ -33,6 +33,8 @@ reservation status --events 20
 
 The node calls the services of the rosbag2 recorder: a file starts with the session, or with a reservation outside a session, and ends with it. While it records it asks the recorder every 5 s whether it still writes; if not, the timeline says so and a new file is started. A file has the date and time of its start as its name.
 
+The service `record` starts a file for who only wants to record: it takes no reservation, nobody waits for it, and it goes on until `record` ends it, also across a session or a restart of the node.
+
 Nothing that an agent does is left out of the recording: the file goes on as long as the session is open or somebody has the robot. Closing the session ends the reservation of a holder that moves the robot, and the file with it. A holder that keeps the robot still goes on after the close, and the file goes on with it until its release. Who wants one file for one session opens the session while the robot is free and closes it while it still has the robot: after a release with the session open, the next in the queue takes the robot in the same file.
 
 Start the recorder with the environment of this workspace sourced. A recorder that does not know the types of `robot_reservation_interfaces` leaves `reservation/state` and `reservation/events` out of the file and reports no error: the commands are recorded, the timeline is not.
@@ -53,6 +55,7 @@ Topics and services are in the namespace of the node, `reservation/`. Definition
 | `take`, `release`, `ask_release`, `answer`, `resume` | `ReservationCommand` | acts of the agents, with the number of the reservation and a text |
 | `end`, `allow_stop_release` | `ReservationCommand` | acts of the owner, with the words |
 | `extend`, `note`, `session` | `ExtendReservation`, `AddNote`, `SetSession` | more time, a line of the timeline, the session of the owner |
+| `record` | `std_srvs/SetBool` | start and end of a recording that needs no reservation; refused when something is recorded already |
 | `get_events` | `GetEvents` | the timeline after an event, for who was not listening |
 | `<name>/<command>` | as the command | channel of each agent, opened at its first request |
 
@@ -67,6 +70,7 @@ Topics and services are in the namespace of the node, `reservation/`. Definition
 | `writer_timeout` | 0.5 s | a command of others older than this has ended |
 | `state_file` | empty | file for a restart; empty: nothing is kept |
 | `recorder`, `recording_directory` | empty | node of rosbag2 to start and stop, and where it writes |
+| `record_reservations` | true | record also a reservation outside a session; false: only a session, and what `record` asks |
 
 Flags of a command: `moves`, refused to a reservation that did not declare motion; `stop`, the request of the stop, which passes for everybody at any moment; `stop_release`, its release; `may_stop`, a command after which the robot may set its own stop, that is then a stop of the holder. Effects of a watch: `suspend`; `busy`, work still under way, holds the next offer, until the topic says otherwise or is silent for 3 s; `stop`, the state of the stop of the robot. A topic of commands is also watched for messages written by others. A name of a command is relative, with no slash before it. The node does not start with a line, a type or a field that is wrong, and says which.
 

@@ -89,7 +89,9 @@ Each requirement comes from one of the needs that the package answers.
 | RES-050 | The node shall publish every fact as an event with time, kind, name and words, numbered. | N5 | T |
 | RES-092 | The node shall give the events after a given number to who asks later. | N5 | T |
 | RES-051 | The holder shall be able to write its steps, results and anomalies in the timeline. | N5 | T |
-| RES-052 | The node shall record in one file from the start to the end of the session, or of a reservation outside a session. | N5 | T |
+| RES-052 | The node shall record in one file from the start to the end of the session, or of a reservation outside a session, unless RES-100 leaves it out. | N5 | T |
+| RES-099 | On request the node shall start and end a recording that needs no reservation, and refuse the start when something is recorded already. | N5 | T |
+| RES-100 | The node shall leave out of the recordings the reservations outside a session, when a parameter says so. | N5 | T |
 | RES-053 | The node shall tell once for each recording a recorder that is missing, refuses, is silent or stops. | N5, N8 | T |
 | RES-093 | The node shall try again a recorder that failed. | N5, N8 | T |
 | RES-094 | The reservations shall go on when the recorder fails or is missing. | N8 | T |
