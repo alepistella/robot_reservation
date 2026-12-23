@@ -5,6 +5,7 @@ Changelog for package robot_reservation
 0.1.1 (2026-12-23)
 ------------------
 * The maintainer has an address that receives mail
+* Test ``test_no_offer_while_a_service_is_under_way`` waits for the event of the second offer: it failed now and then when the state arrived before it
 
 0.1.0 (2026-12-22)
 ------------------

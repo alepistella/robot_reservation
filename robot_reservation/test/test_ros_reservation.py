@@ -372,6 +372,8 @@ def test_no_offer_while_a_service_is_under_way(robot: Any) -> None:
     assert robot.spin(5.0, lambda: 'slow' in robot.calls)
     assert robot.act('release', number, 'done').success
     assert robot.status(ReservationState.OFFERED)
+    # the state may arrive before the event of the same change: wait for the second offer
+    assert robot.spin(5.0, lambda: [e.kind for e in robot.events].count('OFFERED') == 2)
     kinds = [event.kind for event in robot.events]
     assert kinds.index('CALLED') < len(kinds) - 1 - kinds[::-1].index('OFFERED')
 
