@@ -2,6 +2,10 @@
 Changelog for package robot_reservation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* The demo ends with an error when a service gives no answer in 10 s; before, it waited for ever
+
 0.1.1 (2026-12-23)
 ------------------
 * The maintainer has an address that receives mail

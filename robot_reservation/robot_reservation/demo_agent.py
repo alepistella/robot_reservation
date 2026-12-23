@@ -46,6 +46,8 @@ TeleportAbsolute: Any = get_service(TURTLE + '/srv/TeleportAbsolute')
 Pose: Any = get_message(TURTLE + '/msg/Pose')
 
 RATE_HZ = 20.0
+# Longest wait for the answer of a service, s.
+ANSWER_S = 10.0
 ASK_AFTER_S = 7.0  # beta asks the release when alfa has had the turtle for this time
 WALL_X = 9.3  # where the guard acts
 # colour of the pen; start x, y, heading; steps of the figure: speed, turn, seconds
@@ -100,7 +102,9 @@ class Agent(Node):
         while not client.wait_for_service(timeout_sec=1.0):
             self.get_logger().info('waiting for %s' % name)
         future = client.call_async(kind.Request(**fields))
-        rclpy.spin_until_future_complete(self, future)
+        rclpy.spin_until_future_complete(self, future, timeout_sec=ANSWER_S)
+        if not future.done():
+            raise TimeoutError('%s gave no answer in %.0f s' % (name, ANSWER_S))
         answer: Any = future.result()
         if hasattr(answer, 'message'):
             self.get_logger().info('%s: %s' % (name, answer.message))
