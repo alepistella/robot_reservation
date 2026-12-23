@@ -21,6 +21,14 @@ jobs:
       - name: Licence and author of every file (REUSE)
         uses: fsfe/reuse-action@v6
 
+  videos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every video decoded to its end
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg && tools/check_videos.sh
+
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
