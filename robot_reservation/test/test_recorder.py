@@ -197,3 +197,16 @@ def test_a_new_session_has_its_own_failure(desk: Desk) -> None:
     desk.machine.wanted = True
     assert desk.machine.settling
     assert desk.go(1.0) == ['recording /bags/a']
+
+
+@pytest.mark.parametrize('pause', [0.0, 0.5, 2.0, 8.0])
+@pytest.mark.req('RES-053', 'RES-099')
+def test_a_recording_asked_again_at_once_has_its_own_failure(desk: Desk, pause: float) -> None:
+    """Who asks again before the machine is back in IDLE is told too."""
+    desk.bag.there = False
+    desk.machine.wanted = True
+    assert desk.go(4.0) == ['NOT RECORDING: it is not there']
+    desk.machine.wanted = False
+    desk.go(pause)
+    desk.machine.wanted = True
+    assert desk.go(10.0) == ['NOT RECORDING: it is not there']

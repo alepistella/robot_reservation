@@ -35,7 +35,7 @@ class Recorder(StateMachine):
         """Make the recorder."""
         super().__init__('recorder', ErrorPolicy(0, 0.0, RETRY_S), say)
         self.recorder = name  # empty: there is no recorder
-        self.wanted = False  # input: whether something is to be recorded
+        self._wanted = False
         self.label = ''  # input: name of the next file
         self.uri = ''  # file in course, or the last one
         self.failure_told = False  # the failure of now is already in the news
@@ -62,6 +62,18 @@ class Recorder(StateMachine):
         """After a restart of the node, keep the file in course if there is still one."""
         self.uri = uri
         self._may_be_open = bool(uri)
+
+    @property
+    def wanted(self) -> bool:
+        """Return whether something is to be recorded: an input."""
+        return self._wanted
+
+    @wanted.setter
+    def wanted(self, wanted: bool) -> None:
+        """Take the input; what is asked anew has its own news, in whatever state."""
+        if wanted and not self._wanted:
+            self.failure_told = False
+        self._wanted = wanted
 
     @property
     def recording(self) -> bool:
