@@ -215,7 +215,7 @@ class ReservationNode(Node):
 
     def _on_record(self, request: Any, response: Any) -> Any:
         """Start or end a recording that needs no reservation."""
-        answer = self.rules.set_recording(request.data)
+        answer = self.rules.set_recording(self._now(), request.data)
         self._save()
         return fill(response, answer)
 

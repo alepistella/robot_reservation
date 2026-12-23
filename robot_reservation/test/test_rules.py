@@ -683,25 +683,34 @@ def test_recording_wanted_for_the_session_or_the_holder(desk: Desk) -> None:
 def test_a_recording_that_is_asked_needs_no_reservation(desk: Desk) -> None:
     """It starts and ends on request, whoever has the robot, and nobody is made to wait."""
     rules = desk.rules
-    assert rules.set_recording(True).success
+    assert rules.set_recording(desk.now, True).success
     assert rules.recording_wanted and rules.holder is None
     number = desk.hold('alfa')
     assert rules.release(desk.now, number, 'done').success
     desk.go()
     assert rules.recording_wanted
-    assert rules.set_recording(False).success
+    assert rules.set_recording(desk.now, False).success
     assert not rules.recording_wanted
-    assert not rules.set_recording(False).success
+    assert not rules.set_recording(desk.now, False).success
+
+
+@pytest.mark.req('RES-050', 'RES-099')
+def test_a_recording_that_is_asked_is_in_the_timeline(desk: Desk) -> None:
+    """The start and the end that were asked are events; a refusal is not."""
+    desk.rules.set_recording(desk.now, True)
+    desk.rules.set_recording(desk.now, True)
+    desk.rules.set_recording(desk.now, False)
+    assert desk.kinds() == ['RECORDING_ASKED', 'RECORDING_END_ASKED']
 
 
 @pytest.mark.req('RES-099')
 def test_what_is_recorded_already_is_not_asked_again(desk: Desk) -> None:
     """A second request, and one in a session, are refused; the file is one."""
-    assert desk.rules.set_recording(True).success
-    assert not desk.rules.set_recording(True).success
-    desk.rules.set_recording(False)
+    assert desk.rules.set_recording(desk.now, True).success
+    assert not desk.rules.set_recording(desk.now, True).success
+    desk.rules.set_recording(desk.now, False)
     desk.rules.set_session(desk.now, True, 'go')
-    assert not desk.rules.set_recording(True).success
+    assert not desk.rules.set_recording(desk.now, True).success
     desk.rules.set_session(desk.now, False, 'enough')
     assert not desk.rules.recording_wanted
 
@@ -709,7 +718,7 @@ def test_what_is_recorded_already_is_not_asked_again(desk: Desk) -> None:
 @pytest.mark.req('RES-099')
 def test_a_session_in_a_recording_does_not_end_it(desk: Desk) -> None:
     """The one who asked it ends it, not the session that came and went."""
-    desk.rules.set_recording(True)
+    desk.rules.set_recording(desk.now, True)
     desk.rules.set_session(desk.now, True, 'go')
     desk.rules.set_session(desk.now, False, 'enough')
     assert desk.rules.recording_wanted
@@ -718,7 +727,7 @@ def test_a_session_in_a_recording_does_not_end_it(desk: Desk) -> None:
 @pytest.mark.req('RES-060')
 def test_a_recording_that_was_asked_goes_on_after_a_restart(desk: Desk) -> None:
     """The request is in what is saved; a file of an older version has none."""
-    desk.rules.set_recording(True)
+    desk.rules.set_recording(desk.now, True)
     saved = desk.rules.saved(desk.now)
     after = Desk.__new__(Desk)
     after.now, after.events, after.rules = desk.now, [], Reservations(LIMITS)

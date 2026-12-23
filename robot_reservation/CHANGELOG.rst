@@ -4,7 +4,7 @@ Changelog for package robot_reservation
 
 Forthcoming
 -----------
-* Service ``record``: a recording on request, with no reservation; parameter ``record_reservations``
+* Service ``record``: a recording on request, with no reservation; parameter ``record_reservations``. ``record`` is now a name of the node: an agent cannot have it
 * The demo ends with an error when a service gives no answer in 10 s; before, it waited for ever
 
 0.1.1 (2026-12-23)

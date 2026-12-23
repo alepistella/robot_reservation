@@ -1,11 +1,12 @@
 # Design of `robot_reservation`
 
-Revision 0.2.0, 2026-12-22. Status: CHECKED. It applies to versions 0.1.0 and 0.1.1 of the package.
+Revision 0.3.0, 2026-12-23. Status: DRAFT. It applies to the version after 0.1.1 of the package.
 
 | Revision | Date | Change |
 |---|---|---|
 | 0.1.0 | 2026-12-22 | first issue, with the three state machines |
 | 0.2.0 | 2026-12-22 | revision, status and record of the check added; no change of the design |
+| 0.3.0 | 2026-12-23 | recording on request |
 
 One node for each robot. The node is a ticker, every 0.1 s, of three state machines and their face on ROS. No call waits.
 
@@ -71,6 +72,17 @@ An error leaves nobody with the robot, an empty queue and the session closed, an
 | 50 | CLOSE | close the file | IDLE |
 
 No retry in `ERROR`: a recorder that is not there is looked for every 5 s from `FAILURE`, and the offers go on without it.
+
+What is to be recorded, `recording_wanted` of the rules, that the recorder reads:
+
+| Session open | Recording asked | `record_reservations` | Recorded |
+|---|---|---|---|
+| yes | any | any | yes |
+| no | yes | any | yes |
+| no | no | true | while somebody has the robot, or a request that does not move waits |
+| no | no | false | no |
+
+`recording_asked` is an input set by the service `record`, kept in the state file. A session that opens or closes while a recording was asked changes nothing of it: the file goes on, and `record` ends it. With nothing to be recorded, a recorder that is not there does not hold the offers.
 
 ### `Channels`
 

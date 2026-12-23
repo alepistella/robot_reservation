@@ -322,7 +322,7 @@ class Reservations(StateMachine):
             self._close(now, 'ENDED', self.holder, 'session closed')
         return Answer(True, 'session %s' % ('open' if is_open else 'closed'))
 
-    def set_recording(self, asked: bool) -> Answer:
+    def set_recording(self, now: float, asked: bool) -> Answer:
         """Start or end a recording that needs no reservation and makes nobody wait."""
         if not self.ready:
             return Answer(False, STARTING)
@@ -331,6 +331,8 @@ class Reservations(StateMachine):
         if asked == self.recording_asked:
             return Answer(False, 'no recording was asked')
         self.recording_asked = asked
+        kind = 'RECORDING_ASKED' if asked else 'RECORDING_END_ASKED'
+        self._tell(now, kind, None, 'by the service record')
         return Answer(True, 'recording asked' if asked else 'end of the recording asked')
 
     def end(self, now: float, number: int, reason: str) -> Answer:
