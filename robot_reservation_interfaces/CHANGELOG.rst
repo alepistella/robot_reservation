@@ -2,6 +2,10 @@
 Changelog for package robot_reservation_interfaces
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* ``ReservationEvent``: kinds ``RECORDING_ASKED`` and ``RECORDING_END_ASKED``
+
 0.1.1 (2026-12-23)
 ------------------
 * The maintainer has an address that receives mail
