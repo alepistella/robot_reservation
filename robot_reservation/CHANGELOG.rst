@@ -2,6 +2,10 @@
 Changelog for package robot_reservation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.1.1 (2026-12-23)
+------------------
+* The maintainer has an address that receives mail
+
 0.1.0 (2026-12-22)
 ------------------
 * Node ``reservation_node``, commands ``reservation`` and ``timeline``, launch file with the gateway of the agents, demo on turtlesim in three stories

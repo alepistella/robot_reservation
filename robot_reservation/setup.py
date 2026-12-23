@@ -9,7 +9,7 @@ PACKAGE = 'robot_reservation'
 
 setup(
     name=PACKAGE,
-    version='0.1.0',
+    version='0.1.1',
     packages=find_packages(exclude=['test']),
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + PACKAGE]),
@@ -25,7 +25,7 @@ setup(
     extras_require={'command': ['roslibpy>=2.1,<3']},
     zip_safe=True,
     maintainer='Alessandro Pistella',
-    maintainer_email='alepistella@users.noreply.github.com',
+    maintainer_email='pistella.alessandro@gmail.com',
     description='Exclusive use of a robot for agents that test it in parallel.',
     license='Apache-2.0',
     entry_points={

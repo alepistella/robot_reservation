@@ -6,9 +6,9 @@
 -->
 <package format="3">
   <name>robot_reservation_interfaces</name>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
   <description>Messages and services to reserve a robot, for agents that test it in parallel.</description>
-  <maintainer email="alepistella@users.noreply.github.com">Alessandro Pistella</maintainer>
+  <maintainer email="pistella.alessandro@gmail.com">Alessandro Pistella</maintainer>
   <license>Apache-2.0</license>
   <url type="website">https://github.com/alepistella/robot_reservation</url>
   <url type="repository">https://github.com/alepistella/robot_reservation</url>
