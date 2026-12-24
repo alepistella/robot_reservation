@@ -319,6 +319,24 @@ def test_no_word_on_silence_when_switched_off_or_suspended(desk: Desk) -> None:
     assert desk.go(400.0) == []
 
 
+@pytest.mark.req('RES-104')
+def test_the_end_tells_the_time_used_and_the_time_asked(desk: Desk) -> None:
+    """Whoever took the robot; one that never had it used nothing."""
+    number = desk.hold('alfa', 600.0)
+    waiting = desk.ask('beta')
+    assert desk.rules.extend(desk.now, number, 60.0).success
+    desk.go(90.0)
+    assert desk.rules.release(desk.now, number, 'done').success
+    desk.kinds()
+    assert desk.events[-1].text == 'done (90 s used of 660 s)'
+    desk.rules.release(desk.now, waiting, 'no need')
+    desk.kinds()
+    assert desk.events[-1].text == 'no need'
+    desk.hold('gamma', 100.0)
+    desk.go(100.0)
+    assert desk.events[-1].text == 'the declared time is over (100 s used of 100 s)'
+
+
 @pytest.mark.req('RES-012')
 def test_extension(desk: Desk) -> None:
     """More time moves the end, brings a new warning and is refused above the maximum."""
@@ -343,7 +361,7 @@ def test_release_needs_the_outcome(desk: Desk) -> None:
     assert 'outcome' in desk.rules.release(desk.now, number, '').message
     assert desk.rules.release(desk.now, number, '5 runs, all good').success
     assert desk.kinds() == ['RELEASED']
-    assert desk.events[-1].text == '5 runs, all good'
+    assert desk.events[-1].text.startswith('5 runs, all good')
     assert not desk.rules.release(desk.now, number, 'again').success
     assert not desk.rules.ask_release(desk.now, number, 'x').success
 

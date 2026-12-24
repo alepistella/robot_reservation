@@ -19,11 +19,16 @@ for _ in $(seq 120); do
 done
 kill -TERM "$LAUNCH"
 wait "$LAUNCH" 2> /dev/null
+grep -q 'RECORDER.*closed' "$LOG" || {
+    echo "the demo did not come to its end; what it wrote:"
+    cat "$LOG"
+    exit 1
+}
 for file in "$DIRECTORY"/2*; do
     if [ -d "$file" ]; then
         ros2 run robot_reservation timeline "$file"
         exit
     fi
 done
-cat "$LOG"
+echo "no recording in $DIRECTORY"
 exit 1

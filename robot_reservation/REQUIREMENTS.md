@@ -1,6 +1,6 @@
 # Requirements of `robot_reservation`
 
-Revision 0.4.0, 2026-12-24. Status: CHECKED. It applies to version 0.2.0 of the package.
+Revision 0.5.0, 2026-12-24. Status: DRAFT. It applies to the version after 0.2.0 of the package.
 
 | Revision | Date | Change |
 |---|---|---|
@@ -8,7 +8,7 @@ Revision 0.4.0, 2026-12-24. Status: CHECKED. It applies to version 0.2.0 of the 
 | 0.2.0 | 2026-12-22 | every requirement written with "shall", with the need it comes from and its method of verification; no behaviour changed, the identifiers are the same |
 | 0.3.0 | 2026-12-22 | one statement for each identifier: sixteen requirements with a second or third statement keep the first, and the others are RES-083 to RES-098; three are written as one statement; no behaviour changed |
 | 0.4.0 | 2026-12-24 | recording on request: RES-099 and RES-100 are new, RES-052 has the exception of RES-100; warning to a silent holder, RES-101; wait of the command for the connection, RES-102 |
-| 0.5.0 | 2026-12-24 | a recorder with nothing to record receives no topic, RES-103 |
+| 0.5.0 | 2026-12-24 | a recorder with nothing to record receives no topic, RES-103; the time used at the end of a reservation, RES-104 |
 
 What the package must do. "Shall" marks what is mandatory, as BCP 14 (RFC 2119, RFC 8174) defines it. An identifier is never changed and never used again; a new requirement takes the next free number, so the numbers of a chapter are not all in a row.
 
@@ -90,6 +90,7 @@ Each requirement comes from one of the needs that the package answers.
 | Id | Requirement | Need | Method |
 |---|---|---|---|
 | RES-050 | The node shall publish every fact as an event with time, kind, name and words, numbered. | N5 | T |
+| RES-104 | The event of the end of a reservation that had the robot shall tell the time used and the time asked. | N5 | T |
 | RES-092 | The node shall give the events after a given number to who asks later. | N5 | T |
 | RES-051 | The holder shall be able to write its steps, results and anomalies in the timeline. | N5 | T |
 | RES-052 | The node shall record in one file from the start to the end of the session, or of a reservation outside a session, unless RES-100 leaves it out. | N5 | T |

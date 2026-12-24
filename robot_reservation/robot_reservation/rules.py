@@ -600,6 +600,8 @@ class Reservations(StateMachine):
             self._askers = []
         else:
             self.queue.remove(entry)
+        if entry.start:  # it took the robot
+            text += ' (%.0f s used of %.0f s)' % (now - entry.start, entry.declared)
         self._tell(now, kind, entry, text)
 
     def _tell(self, now: float, kind: str, entry: Entry | None, text: str) -> None:
