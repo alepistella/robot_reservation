@@ -34,6 +34,7 @@ FREE, OFFERED, ACTIVE, SUSPENDED = range(4)
 STATUS = ('free', 'offered', 'active', 'suspended')
 PACKAGE = 'robot_reservation_interfaces'
 WAKING = ('RELEASE_ASKED', 'WARNED', 'SUSPENDED', 'CLEARED', 'EXPIRED', 'ENDED', 'NOT_TAKEN')
+CONNECT_S = 5.0
 ANSWER_S = 10.0
 STATE_S = 5.0
 LOST_S = 30.0  # without an answer: a gateway that starts again takes less
@@ -55,7 +56,7 @@ class Gateway:
         self._root = ('/' + namespace.strip('/')).rstrip('/') + '/reservation/'
         self._ros = roslibpy.Ros(host, port)
         try:
-            self._ros.run(ANSWER_S)
+            self._ros.run(CONNECT_S)
         except Exception as error:
             raise NotThereError('no gateway at %s:%d' % (host, port)) from error
 

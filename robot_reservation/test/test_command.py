@@ -4,6 +4,8 @@
 
 import argparse
 import queue
+import sys
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -281,6 +283,28 @@ def test_robot_not_there(
 
     assert command.main(['status'], connect=nobody) == command.NOT_THERE
     assert 'off or not reachable' in capsys.readouterr().err
+
+
+@pytest.mark.req('RES-098')
+def test_a_robot_that_is_off_is_told_in_five_seconds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The connection has a shorter wait than an answer of a robot that is there."""
+    waited: list[float] = []
+
+    class Ros:
+        """A robot that is off."""
+
+        def __init__(self, host: str, port: int) -> None:
+            """Make it."""
+
+        def run(self, timeout: float) -> None:
+            """Keep the wait and give up."""
+            waited.append(timeout)
+            raise TimeoutError
+
+    monkeypatch.setitem(sys.modules, 'roslibpy', SimpleNamespace(Ros=Ros))
+    with pytest.raises(command.NotThereError):
+        command.Gateway('robot', 9091, '')
+    assert waited == [5.0]
 
 
 @pytest.mark.req('RES-081', 'RES-098')
