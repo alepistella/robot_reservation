@@ -467,7 +467,9 @@ class Reservations(StateMachine):
         """Return whether there is, or is about to be, something to record."""
         if self.session_open or self.recording_asked or not self.record_reservations:
             return self.session_open or self.recording_asked
-        return self.holder is not None or any(not entry.moves for entry in self.queue)
+        return self.holder is not None or any(
+            not self._waits_for_session(entry) for entry in self.queue
+        )
 
     def expected_start(self, now: float, wanted: Entry) -> float:
         """Return when an entry of the queue should start, 0 when it waits for the session."""

@@ -246,6 +246,16 @@ def test_motion_in_the_queue_is_told_when_it_starts(desk: Desk) -> None:
     assert desk.rules.expected_start(desk.now, gamma) == desk.now + 300.0
 
 
+@pytest.mark.req('RES-052', 'RES-112')
+def test_motion_is_recorded_from_the_offer_as_the_others(desk: Desk) -> None:
+    """Who moves and keeps its place has its file asked before the offer, not after."""
+    desk.rules.request(desk.now, 'alfa', 'x', 60.0, True)
+    assert desk.rules.holder is None
+    assert not desk.rules.recording_wanted  # passed over: nothing is about to be recorded
+    desk.rules.offer_before_session = True
+    assert desk.rules.recording_wanted
+
+
 @pytest.mark.req('RES-020')
 def test_session_needs_the_words_of_the_owner(desk: Desk) -> None:
     """Opening and closing are written with the words, and only once."""
