@@ -8,7 +8,7 @@ Revision 0.5.0, 2026-12-24. Status: DRAFT. It applies to the version after 0.2.0
 | 0.2.0 | 2026-12-22 | every requirement written with "shall", with the need it comes from and its method of verification; no behaviour changed, the identifiers are the same |
 | 0.3.0 | 2026-12-22 | one statement for each identifier: sixteen requirements with a second or third statement keep the first, and the others are RES-083 to RES-098; three are written as one statement; no behaviour changed |
 | 0.4.0 | 2026-12-24 | recording on request: RES-099 and RES-100 are new, RES-052 has the exception of RES-100; warning to a silent holder, RES-101; wait of the command for the connection, RES-102 |
-| 0.5.0 | 2026-12-24 | a recorder with nothing to record receives no topic, RES-103; the time used at the end of a reservation, RES-104; the place in the queue kept before the session, RES-112, RES-113, exception in RES-020; the orders `run` and `report`, RES-105 to RES-111 and RES-114; sessions left out of the recordings, RES-115, exception in RES-052 |
+| 0.5.0 | 2026-12-24 | a recorder with nothing to record receives no topic, RES-103; the time used at the end of a reservation, RES-104; the place in the queue kept before the session, RES-112, RES-113, exception in RES-020; the orders `run` and `report`, RES-105 to RES-111 and RES-114; sessions left out of the recordings, RES-115, exception in RES-052; a recording cut by a restart, RES-116 |
 
 What the package must do. "Shall" marks what is mandatory, as BCP 14 (RFC 2119, RFC 8174) defines it. An identifier is never changed and never used again; a new requirement takes the next free number, so the numbers of a chapter are not all in a row.
 
@@ -110,7 +110,8 @@ Each requirement comes from one of the needs that the package answers.
 
 | Id | Requirement | Need | Method |
 |---|---|---|---|
-| RES-060 | After a restart of the node the holder, the queue, the session, the stop and the recording shall go on, with the time left. | N8 | T |
+| RES-060 | After a restart of the node the holder, the queue, the session, the stop and the recording shall go on, with the time left; RES-116 tells when a recording does not. | N8 | T |
+| RES-116 | After a restart of the node, a recording that was asked by RES-099 shall go on only if its file is still being written; else it shall start only when it is asked again, and the timeline shall tell it. | N5, N8 | T |
 | RES-061 | Each state machine shall follow the rules of construction of DESIGN.md. | N8 | I, T |
 | RES-096 | The tables of states and transitions of DESIGN.md shall be those of the code. | N8 | T |
 | RES-062 | After an error inside, the node shall leave nobody with the robot, pass nothing and close the session. | N4, N8 | T |

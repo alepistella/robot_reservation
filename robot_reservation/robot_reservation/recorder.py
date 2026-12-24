@@ -42,6 +42,7 @@ class Recorder(StateMachine):
         self.label = ''  # input: name of the next file
         self.uri = ''  # file in course, or the last one
         self.failure_told = False  # the failure of now is already in the news
+        self.looking = False  # the file of before a restart may still be written: not known yet
         self._may_be_open = False  # the recorder was asked to write `uri` and not to close it
         self._at_rest = False  # stopped by the node, or writing for others: nothing to do
         self._node = node
@@ -65,7 +66,7 @@ class Recorder(StateMachine):
     def go_on(self, uri: str) -> None:
         """After a restart of the node, keep the file in course if there is still one."""
         self.uri = uri
-        self._may_be_open = bool(uri)
+        self._may_be_open = self.looking = bool(uri)
 
     @property
     def wanted(self) -> bool:
@@ -210,6 +211,7 @@ class Recorder(StateMachine):
         result = self._ask(now)
         if result is None:
             return
+        self.looking = False
         ours = self._may_be_open
         self._may_be_open = ours and not result.paused
         if result.paused:

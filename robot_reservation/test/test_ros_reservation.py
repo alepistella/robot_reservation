@@ -286,6 +286,69 @@ def test_the_holder_opens_the_session_itself(tmp_path: Path) -> None:
         robot.close()
 
 
+@pytest.mark.req('RES-116')
+@pytest.mark.parametrize('written', [True, False])
+def test_a_recording_cut_by_a_restart_waits_to_be_asked_again(
+    written: bool, tmp_path: Path
+) -> None:
+    """After the power goes, no file starts by itself: neither for one cut nor for none."""
+    robot = Robot(
+        't_cut_%s' % written,
+        tmp_path,
+        recorder='recorder',
+        recording_directory='/tmp/bags',
+        record_sessions=False,
+        record_reservations=False,
+        state_file=str(tmp_path / 'state.json'),
+    )
+    files: list[str] = []
+    paused = [False]
+
+    def record(message: Any, response: Any) -> Any:
+        """Note the file asked and write it."""
+        files.append(message.uri)
+        paused[0] = False
+        return response
+
+    def is_paused(_: Any, response: Any) -> Any:
+        """Tell whether the recorder writes."""
+        response.paused = paused[0]
+        return response
+
+    def serve() -> None:
+        """Start the recorder."""
+        for kind, name in ((Stop, 'stop'), (Resume, 'resume')):
+            robot.node.create_service(kind, 'recorder/' + name, lambda _, response: response)
+        robot.node.create_service(Record, 'recorder/record', record)
+        robot.node.create_service(IsPaused, 'recorder/is_paused', is_paused)
+
+    client = robot.node.create_client(SetBool, 'reservation/record')
+
+    def ask() -> bool:
+        """Ask a recording."""
+        assert robot.spin(5.0, client.service_is_ready)
+        return bool(robot.answer(client, SetBool.Request(data=True)).success)
+
+    try:
+        if written:
+            serve()
+        assert ask()
+        assert robot.spin(5.0, lambda: robot.states[-1].recording == written)
+        robot.halt(signal.SIGKILL)
+        paused[0] = True
+        files.clear()
+        robot.events.clear()
+        robot.start()
+        if not written:
+            serve()
+        assert robot.told('RECORDER', 'not started again')
+        assert not robot.spin(3.0, lambda: bool(files) or robot.states[-1].recording)
+        assert ask()
+        assert robot.spin(8.0, lambda: len(files) == 1 and robot.states[-1].recording)
+    finally:
+        robot.close()
+
+
 @pytest.mark.req('RES-115')
 def test_a_session_with_no_file(tmp_path: Path) -> None:
     """With the parameters false the recorder that is not there holds nobody, session or not."""

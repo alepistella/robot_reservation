@@ -133,6 +133,7 @@ class ReservationNode(Node):
         )
         self._events: collections.deque[ReservationEvent] = collections.deque(maxlen=KEPT_EVENTS)
         self._sequence = 0
+        self._restarted = False  # a recording asked before a restart: not known if it goes on
         self._desk: list[Any] = []  # services of the reservation, open when the rules are ready
         self._restore()
         self.create_timer(STEP_S, self._step, callback_group=self._group, clock=STEADY)
@@ -255,6 +256,7 @@ class ReservationNode(Node):
             for entry in self._entries():
                 self._channels.open_for(entry.who)
             self._channels.loop_manager(now)
+            self._forget_a_cut_recording()
         self._recorder.wanted = self.rules.recording_wanted
         self._recorder.label = self._label()
         self._recorder.loop_manager(now)
@@ -267,6 +269,16 @@ class ReservationNode(Node):
         if not self._desk and self.rules.ready and self._channels.ready:
             self._open_desk()
             self._publish_state()
+
+    def _forget_a_cut_recording(self) -> None:
+        """After a restart, keep the recording that was asked only if it is still written."""
+        if not self._restarted or self._recorder.looking:
+            return
+        self._restarted = False
+        if self.rules.recording_asked and not self._recorder.in_course:
+            self.rules.recording_asked = False
+            self._write('RECORDER', '', 'the recording that was asked is not started again')
+            self._save()
 
     def _hold_offers(self) -> None:
         """Offer the robot only with the last work ended and the recorder at its place."""
@@ -360,6 +372,7 @@ class ReservationNode(Node):
             passed = max(0.0, time.time() - float(saved['date']))
             self.rules.restore(saved, passed)
             self._recorder.go_on(str(saved.get('recording', '')))
+            self._restarted = bool(saved.get('recording_asked', False))
         except (OSError, ValueError, KeyError, TypeError) as error:
             self.get_logger().error('reservations of before not read: %s' % error)
 
