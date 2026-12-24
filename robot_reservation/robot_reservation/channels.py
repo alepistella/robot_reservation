@@ -268,6 +268,7 @@ class Channels(StateMachine):
         def pass_on(message: Any) -> None:
             """Publish the message if its sender has the robot."""
             if self._refused(who, command) is None:
+                self._rules.acted(self._robot.clock(), who)
                 self._mine[command.name].append(message)
                 self._outputs[command.name].publish(message)
 
@@ -283,6 +284,7 @@ class Channels(StateMachine):
                 return failed(response, cause)
             stops = bool(command.flags & {'stop', 'may_stop'})
             asked = self._robot.clock()
+            self._rules.acted(asked, who)
             if stops:
                 self._rules.own_stop(asked, who)
             answer = await self._pass_service(command.name, request)

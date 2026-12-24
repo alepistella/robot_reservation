@@ -38,6 +38,7 @@ IN_USE = (states.ACTIVE, states.SUSPENDED, states.WAIT_FOR_RESUME)
 STARTING = 'the reservation is starting: ask again'
 
 NOTE_KINDS = ('STEP', 'RESULT', 'ANOMALY')
+OWN_ACTS = ('TAKEN', 'EXTENDED', 'ANSWERED', 'RESUMED', *NOTE_KINDS)  # words of the holder
 STOP = 'stop'
 OWN_STOP_S = 5.0  # a stop seen later than this after the request of the holder is not its own
 NAME = re.compile(r'(?=.{1,40}$)[A-Za-z](_?[A-Za-z0-9])*')  # a token of a ROS name
@@ -50,6 +51,7 @@ class Limits:
     offer: float  # to take an offer
     warning: float  # before the end of the declared time
     maximum: float  # longest declared time, extensions included
+    idle: float = 300.0  # with no act of the holder while somebody waits; 0: never told
 
 
 @dataclass
@@ -66,6 +68,8 @@ class Entry:
     start: float = 0.0
     end: float = 0.0
     warned: bool = False
+    acted: float = 0.0  # last act of the holder: a command passed, or a word at the desk
+    idle_told: bool = False
 
 
 @dataclass
@@ -180,6 +184,29 @@ class Reservations(StateMachine):
             self._tell(now, 'WARNED', entry, '%.0f s left' % max(0.0, left))
         if left <= 0.0:
             self._close(now, 'EXPIRED', entry, 'the declared time is over')
+            return
+        silent = now - entry.acted
+        if (
+            self.limits.idle > 0.0
+            and self.state == states.ACTIVE  # a holder that is suspended cannot act
+            and self.queue
+            and not entry.idle_told
+            and silent >= self.limits.idle
+        ):
+            entry.idle_told = True
+            self._tell(
+                now,
+                'WARNED',
+                entry,
+                'nothing from you for %.0f s and %s waits: release if you have finished'
+                % (silent, self.queue[0].who),
+            )
+
+    def acted(self, now: float, who: str) -> None:
+        """Take note that the holder did something: its silence starts again."""
+        if self.has_robot(who) and self.holder is not None:
+            self.holder.acted = now
+            self.holder.idle_told = False
 
     # ---- requests of the agents ----------------------------------------------------
     def request(self, now: float, who: str, purpose: str, seconds: float, moves: bool) -> Answer:
@@ -499,6 +526,8 @@ class Reservations(StateMachine):
                     setattr(entry, name, getattr(entry, name) + moved)
         if self.holder is not None:
             self.holder.offered = now
+            # what it did last is not all saved: its silence starts again
+            self.holder.acted, self.holder.idle_told = now, False
             # a stop that comes in between is from above; with no holder it is nobody's
             self._stop = saved['stop']
         else:
@@ -576,4 +605,6 @@ class Reservations(StateMachine):
     def _tell(self, now: float, kind: str, entry: Entry | None, text: str) -> None:
         """Add an event to the timeline."""
         number, who = (entry.number, entry.who) if entry is not None else (0, '')
+        if entry is not None and kind in OWN_ACTS:
+            entry.acted, entry.idle_told = now, False
         self._events.append(Event(now, kind, number, who, text))

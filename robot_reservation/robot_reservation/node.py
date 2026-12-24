@@ -99,6 +99,7 @@ class ReservationNode(Node):
             offer=float(self._value('offer_time', 15.0)),
             warning=float(self._value('warning_time', 60.0)),
             maximum=float(self._value('maximum_time', 7200.0)),
+            idle=float(self._value('idle_time', 300.0)),
         )
         robot = Robot(
             topics=commands(self._value('topics', [''])),

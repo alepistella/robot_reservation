@@ -32,6 +32,7 @@ export RESERVATION_HOST=<computer of the gateway> RESERVATION_AS=<your name>
 | News | What you do |
 |---|---|
 | the time is nearly over | `reservation extend --for 5m`, or finish and release |
+| nothing from you for a while and somebody waits | release if you have finished; if you still work, write a note of what you are doing (`reservation note STEP "<what>"`), which also tells the one that waits. If your work is long and silent, such as a count or a measurement with the robot still, write that note at its start |
 | somebody asks the release | `reservation answer "<yes, or when>"`. You keep your declared time if you need it |
 | suspended | something nearer to the robot acted: its stop, its gamepad, a safety program. Stop sending commands and wait. When the news says it has ended, look at the robot's state and then `reservation resume` |
 | the reservation has ended | stop. Ask again if you need more |

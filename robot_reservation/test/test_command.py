@@ -285,7 +285,7 @@ def test_robot_not_there(
     assert 'off or not reachable' in capsys.readouterr().err
 
 
-@pytest.mark.req('RES-098')
+@pytest.mark.req('RES-102')
 def test_a_robot_that_is_off_is_told_in_five_seconds(monkeypatch: pytest.MonkeyPatch) -> None:
     """The connection has a shorter wait than an answer of a robot that is there."""
     waited: list[float] = []

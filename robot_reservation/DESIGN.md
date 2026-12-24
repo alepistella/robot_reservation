@@ -6,7 +6,7 @@ Revision 0.3.0, 2026-12-23. Status: DRAFT. It applies to the version after 0.1.1
 |---|---|---|
 | 0.1.0 | 2026-12-22 | first issue, with the three state machines |
 | 0.2.0 | 2026-12-22 | revision, status and record of the check added; no change of the design |
-| 0.3.0 | 2026-12-23 | recording on request |
+| 0.3.0 | 2026-12-23 | recording on request; warning to a silent holder |
 
 One node for each robot. The node is a ticker, every 0.1 s, of three state machines and their face on ROS. No call waits.
 
@@ -51,7 +51,7 @@ Every machine starts in `INIT` (0), which goes to `SETUP`. From any state it may
 | 10 | SETUP | go on from the state file, or start with nobody | IDLE, OFFERED, ACTIVE, SUSPENDED, WAIT_FOR_RESUME |
 | 20 | IDLE | nobody has the robot: offer it to the first of the queue that may have it | OFFERED |
 | 30 | OFFERED | wait for `take`, no longer than `offer_time` | IDLE, ACTIVE |
-| 40 | ACTIVE | the commands of the holder pass; warn, then end the time | IDLE, SUSPENDED |
+| 40 | ACTIVE | the commands of the holder pass; warn, then end the time; tell a holder that is silent while somebody waits | IDLE, SUSPENDED |
 | 50 | SUSPENDED | somebody acts from below: nothing passes, the time goes on | IDLE, WAIT_FOR_RESUME |
 | 55 | WAIT_FOR_RESUME | nobody acts any more: nothing passes until the holder says `resume` | IDLE, ACTIVE, SUSPENDED |
 

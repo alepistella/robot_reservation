@@ -66,6 +66,7 @@ Topics and services are in the namespace of the node, `reservation/`. Definition
 | `topics`, `services` | empty | commands of the robot, one for each line: `<type> <name> [flags]` |
 | `watches` | empty | what tells that somebody acts from below: `<label> <type> <topic> <field> <value> <effect> [latched]` |
 | `offer_time`, `warning_time`, `maximum_time` | 15.0, 60.0, 7200.0 s | see the life of a reservation |
+| `idle_time` | 300.0 s | a holder with no command passed and no word at the desk for this long, while somebody waits, is told once; 0: never |
 | `service_timeout` | 10.0 s | longest wait for a service of the robot |
 | `writer_timeout` | 0.5 s | a command of others older than this has ended |
 | `state_file` | empty | file for a restart; empty: nothing is kept |

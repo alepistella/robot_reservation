@@ -9,7 +9,7 @@ import pytest
 from robot_reservation.rules import Limits
 from robot_reservation.rules import Reservations
 
-LIMITS = Limits(offer=10.0, warning=60.0, maximum=3600.0)
+LIMITS = Limits(offer=10.0, warning=60.0, maximum=3600.0, idle=0.0)
 
 
 class Desk:
@@ -283,6 +283,40 @@ def test_a_short_reservation_is_warned_at_its_half(desk: Desk) -> None:
     desk.hold('alfa', 60.0)
     assert desk.go(29.0) == []
     assert desk.go(1.0) == ['WARNED']
+
+
+@pytest.mark.req('RES-101')
+def test_a_silent_holder_is_told_when_somebody_waits(desk: Desk) -> None:
+    """A holder that does nothing while another waits is told once for each silence."""
+    desk.rules.limits = Limits(offer=10.0, warning=60.0, maximum=3600.0, idle=300.0)
+    number = desk.hold('alfa', 3000.0)
+    assert desk.go(400.0) == []  # nobody waits: silence is its own business
+    desk.ask('beta')
+    assert desk.events[-1].kind == 'WARNED'  # told as soon as somebody waits
+    assert 'beta waits' in desk.events[-1].text
+    assert desk.go(400.0) == []  # told once
+    desk.rules.acted(desk.now, 'beta')  # only the holder ends its own silence
+    assert desk.go(1.0) == []
+    desk.rules.acted(desk.now, 'alfa')  # a command of the holder passed
+    assert desk.go(299.0) == []
+    assert desk.go(1.0) == ['WARNED']
+    assert desk.rules.note(desk.now, number, 'STEP', 'still measuring').success
+    assert desk.go(299.0) == ['STEP']
+    assert desk.go(1.0) == ['WARNED']
+    assert desk.rules.holder.who == 'alfa'  # told, never ended for it
+
+
+@pytest.mark.req('RES-101')
+def test_no_word_on_silence_when_switched_off_or_suspended(desk: Desk) -> None:
+    """With an idle time of zero nothing is told; a suspended holder cannot act."""
+    desk.hold('alfa', 3000.0)
+    desk.ask('beta')
+    desk.kinds()
+    assert desk.go(1000.0) == []
+    desk.rules.limits = Limits(offer=10.0, warning=60.0, maximum=3600.0, idle=300.0)
+    desk.rules.set_above(desk.now, 'gamepad', True)
+    assert desk.go(1.0) == ['ABOVE', 'SUSPENDED']
+    assert desk.go(400.0) == []
 
 
 @pytest.mark.req('RES-012')
@@ -618,6 +652,26 @@ def test_restart_with_another_clock(desk: Desk, clock: float) -> None:
     desk.rules.restore(saved, 50.0)
     assert desk.go() == ['RESTARTED']
     assert desk.rules.holder.end == clock + 350.0
+
+
+@pytest.mark.parametrize('older', [False, True])
+@pytest.mark.req('RES-060', 'RES-101')
+def test_the_silence_begins_again_at_a_restart(desk: Desk, older: bool) -> None:
+    """What the holder did before is not all saved, and not at all by an older version."""
+    limits = Limits(offer=10.0, warning=60.0, maximum=3600.0, idle=300.0)
+    desk.hold('alfa', 3000.0)
+    desk.ask('beta')
+    saved = desk.rules.saved(desk.now)
+    if older:
+        for entry in (saved['holder'], *saved['queue']):
+            del entry['acted'], entry['idle_told']
+    desk.now += 400.0  # alfa drives: its commands are not saved
+    desk.rules = Reservations(limits)
+    desk.rules.restore(saved, 2.0)
+    assert desk.go() == ['RESTARTED']
+    assert desk.go(299.0) == []
+    assert desk.go(1.0) == ['WARNED']
+    assert 'nothing from you for 300 s' in desk.events[-1].text
 
 
 @pytest.mark.req('RES-060')

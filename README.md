@@ -91,6 +91,7 @@ Everybody reads the robot at any time, with no reservation.
 | offer | when the turn comes. It is taken within `offer_time`, or it goes to the next |
 | in use | the commands of the holder pass |
 | warning | `warning_time` before the end. `extend` gives more, up to `maximum_time` |
+| silence | with nothing from the holder for `idle_time` while somebody waits, the holder is told once. Nothing is taken from it |
 | release asked | one in the queue asks, the holder answers. Silence does not cut the declared time |
 | end | `release`, with the outcome in words, or the end of the time |
 
