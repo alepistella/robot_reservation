@@ -99,6 +99,7 @@ class Robot:
         self.file = tmp_path / 'parameters.json'
         self.file.write_text(json.dumps({'/**': {'ros__parameters': {**PARAMETERS, **changes}}}))
         self.process: Any = None
+        self.killed = False
         self.start()
 
     def start(self) -> None:
@@ -111,6 +112,7 @@ class Robot:
 
     def halt(self, how: int = signal.SIGINT) -> None:
         """End the process."""
+        self.killed = self.killed or how == signal.SIGKILL
         os.killpg(self.process.pid, how)
         self.process.wait(timeout=10)
 
@@ -165,11 +167,22 @@ class Robot:
         client = self.node.create_client(kind, 'reservation/' + name, callback_group=self.group)
         try:
             assert self.spin(15.0, client.service_is_ready), name  # discovery on a busy runner
-            future = client.call_async(kind.Request(**fields))
-            assert self.spin(5.0, future.done), name
-            return future.result()
+            return self.answer(client, kind.Request(**fields))
         finally:
             self.node.destroy_client(client)
+
+    def answer(self, client: Any, request: Any) -> Any:
+        """
+        Send a request and return its answer.
+
+        The services of a killed process stay on the network for a while: a request that
+        finds only those is lost, and is sent again.
+        """
+        for _ in range(3 if self.killed else 1):
+            future = client.call_async(request)
+            if self.spin(5.0, future.done):
+                return future.result()
+        raise AssertionError('no answer from ' + client.srv_name)
 
     def ask(self, who: str, seconds: float = 60.0, moves: bool = False) -> int:
         """Ask a reservation; return its number."""
@@ -646,9 +659,7 @@ def test_recording_on_request_with_nobody_and_beside_a_holder(tmp_path: Path) ->
     def ask(wanted: bool) -> Any:
         """Ask the start or the end of a recording."""
         assert robot.spin(5.0, record_service.service_is_ready)
-        future = record_service.call_async(SetBool.Request(data=wanted))
-        assert robot.spin(5.0, future.done)
-        return future.result()
+        return robot.answer(record_service, SetBool.Request(data=wanted))
 
     try:
         robot.node.create_service(Stop, 'recorder/stop', told('stop'))
