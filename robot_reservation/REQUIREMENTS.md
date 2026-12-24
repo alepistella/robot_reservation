@@ -8,7 +8,7 @@ Revision 0.5.0, 2026-12-24. Status: DRAFT. It applies to the version after 0.2.0
 | 0.2.0 | 2026-12-22 | every requirement written with "shall", with the need it comes from and its method of verification; no behaviour changed, the identifiers are the same |
 | 0.3.0 | 2026-12-22 | one statement for each identifier: sixteen requirements with a second or third statement keep the first, and the others are RES-083 to RES-098; three are written as one statement; no behaviour changed |
 | 0.4.0 | 2026-12-24 | recording on request: RES-099 and RES-100 are new, RES-052 has the exception of RES-100; warning to a silent holder, RES-101; wait of the command for the connection, RES-102 |
-| 0.5.0 | 2026-12-24 | a recorder with nothing to record receives no topic, RES-103; the time used at the end of a reservation, RES-104 |
+| 0.5.0 | 2026-12-24 | a recorder with nothing to record receives no topic, RES-103; the time used at the end of a reservation, RES-104; the place in the queue kept before the session, RES-112, RES-113, exception in RES-020 |
 
 What the package must do. "Shall" marks what is mandatory, as BCP 14 (RFC 2119, RFC 8174) defines it. An identifier is never changed and never used again; a new requirement takes the next free number, so the numbers of a chapter are not all in a row.
 
@@ -59,7 +59,9 @@ Each requirement comes from one of the needs that the package answers.
 
 | Id | Requirement | Need | Method |
 |---|---|---|---|
-| RES-020 | The node shall offer a reservation that moves the robot only while the session of the owner is open. | N4 | T |
+| RES-020 | The node shall offer a reservation that moves the robot only while the session of the owner is open, unless RES-112 applies. | N4 | T |
+| RES-112 | When a parameter says that the holder opens the session, the node shall offer a reservation that moves the robot in its turn, also with no session open. | N1, N4 | T |
+| RES-113 | The node shall refuse a command that moves the robot while no session is open. | N4 | T |
 | RES-087 | The node shall end a reservation that moves the robot when the session of the owner is closed. | N4 | T |
 | RES-021 | The owner shall be able to end any reservation, with a reason. | N4 | T |
 

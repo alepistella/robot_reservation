@@ -21,7 +21,7 @@ export RESERVATION_HOST=<computer of the gateway> RESERVATION_AS=<your name>
 ## The procedure
 
 1. Look: `reservation status --events 20` tells who has the robot, who waits and the last facts.
-2. Ask: `reservation reserve --for 10m --why "<what you will do>" --moves`. Declare the time you need and leave `--moves` out if the robot stays still. The command ends when the robot is yours. A request that moves the robot is offered only while the owner has a session open.
+2. Ask: `reservation reserve --for 10m --why "<what you will do>" --moves`. Declare the time you need and leave `--moves` out if the robot stays still. The command ends when the robot is yours. A request that moves the robot is offered only while the owner has a session open; where the robot is configured with `offer_before_session` it is offered in its turn, and you open the session after you have the robot.
 3. Command the robot on your channel: the names of its commands under your name, for example `reservation/<your name>/cmd_vel`. Commands sent anywhere else are refused.
 4. Start `reservation watch` in the background. It ends at the first news that needs you, and prints the words to start it again with `--after`.
 5. Write what you do: `reservation note STEP "run 2 of 5"`, and `RESULT` or `ANOMALY` when there is one.

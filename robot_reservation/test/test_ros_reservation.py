@@ -259,6 +259,20 @@ def test_only_the_holder_passes_and_the_next_one_follows(robot: Any) -> None:
     assert robot.told('REFUSED', 'cmd_vel')
 
 
+@pytest.mark.req('RES-112', 'RES-113')
+def test_the_holder_opens_the_session_itself(tmp_path: Path) -> None:
+    """With the parameter who moves has the robot in its turn, and moves it from the opening."""
+    robot = Robot('t_holder_opens', tmp_path, offer_before_session=True)
+    try:
+        robot.hold('alfa', moves=True)
+        assert not robot.drive('alfa', 0.2)
+        assert robot.told('REFUSED', 'no session is open')
+        assert robot.call(SetSession, 'session', open=True, text='go').success
+        assert robot.drive('alfa', 0.2)
+    finally:
+        robot.close()
+
+
 @pytest.mark.req('RES-031')
 def test_robot_held_still(robot: Any) -> None:
     """A reservation with no motion passes services and no velocity."""

@@ -1,12 +1,13 @@
 # Design of `robot_reservation`
 
-Revision 0.3.0, 2026-12-24. Status: CHECKED. It applies to version 0.2.0 of the package.
+Revision 0.4.0, 2026-12-24. Status: DRAFT. It applies to the version after 0.2.0 of the package.
 
 | Revision | Date | Change |
 |---|---|---|
 | 0.1.0 | 2026-12-22 | first issue, with the three state machines |
 | 0.2.0 | 2026-12-22 | revision, status and record of the check added; no change of the design |
 | 0.3.0 | 2026-12-24 | recording on request; warning to a silent holder |
+| 0.4.0 | 2026-12-24 | a recorder at rest receives no topic; the turn of a reservation that moves, before the session |
 
 One node for each robot. The node is a ticker, every 0.1 s, of three state machines and their face on ROS. No call waits.
 
@@ -49,7 +50,7 @@ Every machine starts in `INIT` (0), which goes to `SETUP`. From any state it may
 | Number | State | Work | May go to |
 |---|---|---|---|
 | 10 | SETUP | go on from the state file, or start with nobody | IDLE, OFFERED, ACTIVE, SUSPENDED, WAIT_FOR_RESUME |
-| 20 | IDLE | nobody has the robot: offer it to the first of the queue that may have it | OFFERED |
+| 20 | IDLE | nobody has the robot: offer it to the first of the queue that may have it: with no session open, one that moves the robot is passed over, unless `offer_before_session` | OFFERED |
 | 30 | OFFERED | wait for `take`, no longer than `offer_time` | IDLE, ACTIVE |
 | 40 | ACTIVE | the commands of the holder pass; warn, then end the time; tell a holder that is silent while somebody waits | IDLE, SUSPENDED |
 | 50 | SUSPENDED | somebody acts from below: nothing passes, the time goes on | IDLE, WAIT_FOR_RESUME |

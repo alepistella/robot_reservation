@@ -216,6 +216,36 @@ def test_motion_waits_for_the_session(desk: Desk) -> None:
     assert desk.rules.holder.number == moving
 
 
+@pytest.mark.req('RES-020', 'RES-112', 'RES-113')
+def test_motion_keeps_its_place_and_waits_with_the_robot(desk: Desk) -> None:
+    """Where the holder opens the session, who asked first is first, and stays still until then."""
+    desk.rules.offer_before_session = True
+    first = desk.ask('alfa', moves=True)
+    desk.ask('beta')
+    assert desk.rules.holder.number == first
+    assert desk.rules.take(desk.now, first).success
+    assert 'no session' in desk.rules.refusal('alfa', True)
+    assert desk.rules.refusal('alfa', False) is None
+    assert desk.rules.set_session(desk.now, True, 'go').success
+    assert desk.rules.refusal('alfa', True) is None
+    desk.rules.set_session(desk.now, False, 'enough')
+    desk.go()
+    assert desk.rules.holder.who == 'beta'
+
+
+@pytest.mark.req('RES-112')
+def test_motion_in_the_queue_is_told_when_it_starts(desk: Desk) -> None:
+    """With its place kept, who moves has an expected start, and counts for the ones behind."""
+    desk.rules.offer_before_session = True
+    desk.hold('alfa', 100.0)
+    answer = desk.rules.request(desk.now, 'beta', 'x', 200.0, True)
+    assert 'session' not in answer.message
+    assert desk.rules.request(desk.now, 'gamma', 'x', 60.0, False).success
+    beta, gamma = desk.rules.queue
+    assert desk.rules.expected_start(desk.now, beta) == desk.now + 100.0
+    assert desk.rules.expected_start(desk.now, gamma) == desk.now + 300.0
+
+
 @pytest.mark.req('RES-020')
 def test_session_needs_the_words_of_the_owner(desk: Desk) -> None:
     """Opening and closing are written with the words, and only once."""

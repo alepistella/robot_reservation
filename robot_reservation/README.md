@@ -72,6 +72,7 @@ Topics and services are in the namespace of the node, `reservation/`. Definition
 | `state_file` | empty | file for a restart; empty: nothing is kept |
 | `recorder`, `recording_directory` | empty | node of rosbag2 to start and stop, and where it writes |
 | `record_reservations` | true | record also a reservation outside a session; false: only a session, and what `record` asks |
+| `offer_before_session` | false | true, for a robot where the holder opens the session itself: a request that moves keeps its place in the queue with no session open, and its commands that move pass only from the opening |
 
 Flags of a command: `moves`, refused to a reservation that did not declare motion; `stop`, the request of the stop, which passes for everybody at any moment; `stop_release`, its release; `may_stop`, a command after which the robot may set its own stop, that is then a stop of the holder. Effects of a watch: `suspend`; `busy`, work still under way, holds the next offer, until the topic says otherwise or is silent for 3 s; `stop`, the state of the stop of the robot. A topic of commands is also watched for messages written by others. A name of a command is relative, with no slash before it. The node does not start with a line, a type or a field that is wrong, and says which.
 

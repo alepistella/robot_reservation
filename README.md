@@ -95,7 +95,7 @@ Everybody reads the robot at any time, with no reservation.
 | release asked | one in the queue asks, the holder answers. Silence does not cut the declared time |
 | end | `release`, with the outcome in words, or the end of the time |
 
-A request that moves the robot is offered only while a session is open. The owner opens it when the robot may move, and closes it at the end.
+A request that moves the robot is offered only while a session is open. The owner opens it when the robot may move, and closes it at the end. Where the agents open the session themselves, the parameter `offer_before_session` keeps the place of such a request in the queue: it is offered in its turn, and nothing moves until the session is open.
 
 ## Every request declares its time
 

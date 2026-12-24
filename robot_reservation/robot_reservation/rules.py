@@ -112,6 +112,7 @@ class Reservations(StateMachine):
         self.session_open = False
         self.recording_asked = False  # by a request, whoever has the robot
         self.record_reservations = True  # input: a reservation outside a session is recorded
+        self.offer_before_session = False  # input: the holder opens the session itself
         self.above: dict[str, str] = {}  # what acts now, and its effect: suspend or busy
         self.hold_offers = False  # input: work of the last holder is still under way
         self._last_id = 0
@@ -160,7 +161,7 @@ class Reservations(StateMachine):
         if self.hold_offers or 'busy' in self.above.values():
             return
         for entry in self.queue:
-            if self.session_open or not entry.moves:
+            if not self._waits_for_session(entry):
                 self.queue.remove(entry)
                 entry.offered = now
                 self.holder = entry
@@ -238,7 +239,7 @@ class Reservations(StateMachine):
             return Answer(True, 'offered: take it', entry.number, 0, now)
         position = self.queue.index(entry) + 1
         message = 'number %d in the queue' % position
-        if moves and not self.session_open:
+        if self._waits_for_session(entry):
             message += '; motion waits for the session of the owner'
         return Answer(True, message, entry.number, position, self.expected_start(now, entry))
 
@@ -457,6 +458,8 @@ class Reservations(StateMachine):
             return 'not passed: suspended, %s' % (self._suspending() or 'resume to go on')
         if moves and not self.holder.moves:
             return 'not passed: the reservation says that the robot stays still'
+        if moves and not self.session_open:
+            return 'not passed: no session is open'
         return None
 
     @property
@@ -468,7 +471,7 @@ class Reservations(StateMachine):
 
     def expected_start(self, now: float, wanted: Entry) -> float:
         """Return when an entry of the queue should start, 0 when it waits for the session."""
-        if wanted.moves and not self.session_open:
+        if self._waits_for_session(wanted):
             return 0.0
         time = now
         if self.holder is not None:
@@ -476,7 +479,7 @@ class Reservations(StateMachine):
         for entry in self.queue:
             if entry is wanted:
                 break
-            if self.session_open or not entry.moves:  # the others are passed over
+            if not self._waits_for_session(entry):  # the others are passed over
                 time += entry.declared
         return time
 
@@ -544,6 +547,10 @@ class Reservations(StateMachine):
         """Change the state at the time of a request."""
         self._now = now
         self.change_machine_state(state)
+
+    def _waits_for_session(self, entry: Entry) -> bool:
+        """Return whether this entry is passed over until a session is open."""
+        return entry.moves and not self.session_open and not self.offer_before_session
 
     def _all(self) -> list[Entry]:
         """Return the holder and the queue."""
