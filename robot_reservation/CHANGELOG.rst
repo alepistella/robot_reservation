@@ -2,12 +2,13 @@
 Changelog for package robot_reservation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.2.0 (2026-12-24)
+------------------
 * Service ``record``: a recording on request, with no reservation; parameter ``record_reservations``. ``record`` is now a name of the node: an agent cannot have it
 * The command ``reservation`` tells in 5 s that the robot is off; before, in 10 s
 * The demo ends with an error when a service gives no answer in 10 s; before, it waited for ever
 * A holder from which nothing has passed for ``idle_time`` (300 s; 0: never) while another request waits is told once for each silence, with the event ``WARNED``. Nothing is taken from it
+* A recorder that does not work is told again when a recording is wanted again at once; before, only the first time was told
 
 0.1.1 (2026-12-23)
 ------------------

@@ -6,7 +6,7 @@
 -->
 <package format="3">
   <name>robot_reservation</name>
-  <version>0.1.1</version>
+  <version>0.2.0</version>
   <description>Reservation of a robot, for many agents or people that share it: one holder at a time with exclusive control, a queue, a declared time, and the timeline of who commanded what and when, recorded with rosbag2.</description>
   <maintainer email="pistella.alessandro@gmail.com">Alessandro Pistella</maintainer>
   <license>Apache-2.0</license>

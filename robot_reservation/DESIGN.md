@@ -1,12 +1,12 @@
 # Design of `robot_reservation`
 
-Revision 0.3.0, 2026-12-23. Status: DRAFT. It applies to the version after 0.1.1 of the package.
+Revision 0.3.0, 2026-12-24. Status: CHECKED. It applies to version 0.2.0 of the package.
 
 | Revision | Date | Change |
 |---|---|---|
 | 0.1.0 | 2026-12-22 | first issue, with the three state machines |
 | 0.2.0 | 2026-12-22 | revision, status and record of the check added; no change of the design |
-| 0.3.0 | 2026-12-23 | recording on request; warning to a silent holder |
+| 0.3.0 | 2026-12-24 | recording on request; warning to a silent holder |
 
 One node for each robot. The node is a ticker, every 0.1 s, of three state machines and their face on ROS. No call waits.
 
@@ -101,4 +101,4 @@ An agent that needs two robots reserves them one after the other. Two agents tha
 
 Checked by `test/test_machine.py`: the tables of this file against `states.py`, and rule 2.
 
-Checked against: the ROS 2 developer guide and code style (living, read for Jazzy and Lyrical) and the tables of `states.py`, 2026-12-22; the tables by `test/test_machine.py`. Deviations: the four differences from the rules of construction are listed above, each with its reason.
+Checked against: the ROS 2 developer guide and code style (living, read for Jazzy and Lyrical) and the tables of `states.py`, 2026-12-24; the tables by `test/test_machine.py`. Deviations: the four differences from the rules of construction are listed above, each with its reason.

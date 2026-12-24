@@ -1,13 +1,13 @@
 # Requirements of `robot_reservation`
 
-Revision 0.4.0, 2026-12-23. Status: DRAFT. It applies to the version after 0.1.1 of the package.
+Revision 0.4.0, 2026-12-24. Status: CHECKED. It applies to version 0.2.0 of the package.
 
 | Revision | Date | Change |
 |---|---|---|
 | 0.1.0 | 2026-12-22 | first issue, written after the first code from what it had to do; the code was then changed to meet it |
 | 0.2.0 | 2026-12-22 | every requirement written with "shall", with the need it comes from and its method of verification; no behaviour changed, the identifiers are the same |
 | 0.3.0 | 2026-12-22 | one statement for each identifier: sixteen requirements with a second or third statement keep the first, and the others are RES-083 to RES-098; three are written as one statement; no behaviour changed |
-| 0.4.0 | 2026-12-23 | recording on request: RES-099 and RES-100 are new, RES-052 has the exception of RES-100; warning to a silent holder, RES-101; wait of the command for the connection, RES-102 |
+| 0.4.0 | 2026-12-24 | recording on request: RES-099 and RES-100 are new, RES-052 has the exception of RES-100; warning to a silent holder, RES-101; wait of the command for the connection, RES-102 |
 
 What the package must do. "Shall" marks what is mandatory, as BCP 14 (RFC 2119, RFC 8174) defines it. An identifier is never changed and never used again; a new requirement takes the next free number, so the numbers of a chapter are not all in a row.
 
@@ -126,4 +126,4 @@ Each requirement comes from one of the needs that the package answers.
 | RES-102 | The command `reservation` shall wait no more than 5 s for the connection to the robot. | N7 | T |
 | RES-082 | `reserve` and `watch` shall end when there is something for the agent to do. | N7 | T |
 
-Checked against: ISO/IEC/IEEE 29148:2018 and BCP 14 (RFC 2119, RFC 8174), 2026-12-22. Deviations: the needs are stated here and not in a separate document.
+Checked against: ISO/IEC/IEEE 29148:2018 and BCP 14 (RFC 2119, RFC 8174), 2026-12-24. Deviations: the needs are stated here and not in a separate document.
