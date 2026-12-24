@@ -634,3 +634,16 @@ def test_report_of_nothing(capsys: pytest.CaptureFixture[str]) -> None:
     """A node that has just started has nothing to tell."""
     assert run(Fake(), 'report') == command.DONE
     assert 'no event' in capsys.readouterr().out
+
+
+@pytest.mark.req('RES-098', 'RES-110')
+def test_report_with_no_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A reservation that does not answer is not one with nothing to tell."""
+    fake = Fake()
+
+    def off(name: str, kind: str, /, **fields: Any) -> Any:
+        """Give no answer."""
+        raise command.NotThereError('off')
+
+    monkeypatch.setattr(fake, 'call', off)
+    assert run(fake, 'report') == command.NOT_THERE

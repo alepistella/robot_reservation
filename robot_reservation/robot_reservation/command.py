@@ -381,7 +381,7 @@ def run_program(gateway: Any, words: argparse.Namespace) -> int:
 
 def report(gateway: Any, words: argparse.Namespace) -> int:
     """Print the use of the robot, from the events that the node keeps."""
-    events = Timeline(gateway).news()
+    events = gateway.call('get_events', 'GetEvents', after=0)['events']
     if not events:
         print('no event since the start of the node')
         return DONE
