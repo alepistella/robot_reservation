@@ -27,6 +27,8 @@ export RESERVATION_HOST=<computer of the gateway> RESERVATION_AS=<your name>
 5. Write what you do: `reservation note STEP "run 2 of 5"`, and `RESULT` or `ANOMALY` when there is one.
 6. Give the robot back as soon as you have finished, with the outcome: `reservation release "5 runs, all good"`.
 
+When the work is one program, `reservation run --for 10m --why "<what>" --moves -- <program>` does steps 2 and 6: it waits, runs the program with the robot and gives it back at once when the program ends. The program extends with `reservation extend --for 5m`; when the time ends first, it is ended.
+
 ## What the news asks of you
 
 | News | What you do |
@@ -49,4 +51,4 @@ export RESERVATION_HOST=<computer of the gateway> RESERVATION_AS=<your name>
 
 ## Exit status
 
-0 done, 1 refused, 2 wrong words, 3 the robot is not there, 4 the command itself does not work. On 1 read the cause that is printed and do not try again with no change. On 3 tell the owner.
+0 done, 1 refused, 2 wrong words, 3 the robot is not there, 4 the command itself does not work. `run` has the one of its program, and 124 when the reservation ended first. On 1 read the cause that is printed and do not try again with no change. On 3 tell the owner.

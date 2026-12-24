@@ -7,10 +7,12 @@ Command `reservation`: the reservation from a computer without ROS 2, through th
     reservation note --as t5 STEP "run 2 of 5"
     reservation watch --as t5
     reservation release --as t5 "5 runs, all good"
+    reservation run --as t5 --for 10m --why "straight, 0.2 m/s" --moves -- ./trial.sh
 
 `reserve` and `watch` end when there is something to do: left in the
 background, their end wakes who started them. Exit status: 0 done, 1 refused,
-2 wrong words, 3 the robot is not there, 4 this command does not work.
+2 wrong words, 3 the robot is not there, 4 this command does not work. `run` has
+the one of its program, and 124 when the reservation ended before it.
 """
 
 import argparse
@@ -20,23 +22,31 @@ import datetime
 import os
 import queue
 import re
+import shutil
 import signal
+import subprocess
 import sys
+import threading
 import time
 import traceback
 from typing import Any
 
 DONE = 0
 REFUSED = 1
+WRONG = 2
 NOT_THERE = 3
 BROKEN = 4
+OVER = 124  # as the command timeout
 FREE, OFFERED, ACTIVE, SUSPENDED = range(4)
 STATUS = ('free', 'offered', 'active', 'suspended')
 PACKAGE = 'robot_reservation_interfaces'
 WAKING = ('RELEASE_ASKED', 'WARNED', 'SUSPENDED', 'CLEARED', 'EXPIRED', 'ENDED', 'NOT_TAKEN')
+ENDS = ('RELEASED', 'EXPIRED', 'ENDED', 'CANCELLED', 'NOT_TAKEN')
 CONNECT_S = 5.0
 ANSWER_S = 10.0
 STATE_S = 5.0
+BELL_S = 0.2
+TERM_S = 10.0
 LOST_S = 30.0  # without an answer: a gateway that starts again takes less
 UNITS = {'s': 1.0, 'm': 60.0, 'h': 3600.0}
 
@@ -156,13 +166,18 @@ def say(answer: dict[str, Any]) -> int:
 
 def reserve(gateway: Any, words: argparse.Namespace) -> int:
     """Ask the robot, wait for the turn and take it."""
+    return obtain(gateway, words)[0]
+
+
+def obtain(gateway: Any, words: argparse.Namespace) -> tuple[int, int]:
+    """Do it; return the exit status and the number of the reservation."""
     states = gateway.listen('state', 'ReservationState')
     answer = gateway.call(
         'request', 'RequestReservation',
         who=words.who, purpose=words.why, duration=words.duration, moves=words.moves,
     )  # fmt: skip
     if not answer['success']:
-        return say(answer)
+        return say(answer), 0
     number = int(answer['id'])
     print('reservation %d: %s' % (number, answer['message']), flush=True)
     if answer['position'] and stamp(answer['expected_start']):
@@ -179,14 +194,14 @@ def reserve(gateway: Any, words: argparse.Namespace) -> int:
             found = number in [entry['id'] for entry in entries(state)]
             seen = seen or found
             if state['status'] == OFFERED and state['holder']['id'] == number:
-                return say(gateway.call('take', 'ReservationCommand', id=number, text=''))
+                return say(gateway.call('take', 'ReservationCommand', id=number, text='')), number
             if seen and not found:
                 print('the reservation %d is over: see the timeline' % number, flush=True)
-                return REFUSED
+                return REFUSED, number
     except KeyboardInterrupt:
         gateway.call('release', 'ReservationCommand', id=number, text='the wait was interrupted')
         print('left the queue', flush=True)
-        return REFUSED
+        return REFUSED, number
 
 
 def concerns(event: dict[str, Any], who: str, number: int | None) -> bool:
@@ -227,6 +242,183 @@ def watch(gateway: Any, words: argparse.Namespace) -> int:
         with contextlib.suppress(queue.Empty):
             while True:
                 state = states.get_nowait()
+
+
+def held(gateway: Any, number: int) -> bool:
+    """Return whether the commands of the reservation just taken pass."""
+    states = gateway.listen('state', 'ReservationState')
+    while True:
+        state = first_state(states)
+        if state['holder']['id'] == number and state['status'] in (ACTIVE, SUSPENDED):
+            return bool(state['status'] == ACTIVE)
+
+
+class Holding:
+    """What happens to a reservation while a program uses the robot."""
+
+    def __init__(self, gateway: Any, number: int) -> None:
+        """Follow one reservation."""
+        self.over = False
+        self.by_session = False  # the program closed its session: it is left to its end
+        self._number = number
+        self._bell = gateway.listen('events', 'ReservationEvent')
+        self._states = gateway.listen('state', 'ReservationState')
+        self._timeline = Timeline(gateway)
+        self._asked = 0.0
+        self._last = ''
+
+    def look(self) -> None:
+        """Wait a moment, then read what is new."""
+        rang = False
+        with contextlib.suppress(queue.Empty):
+            self._bell.get(timeout=BELL_S)
+            rang = True
+        if self.over or not (rang or time.monotonic() - self._asked >= STATE_S):
+            return
+        self._asked = time.monotonic()
+        gone = False
+        with contextlib.suppress(queue.Empty):
+            while True:
+                state = self._states.get_nowait()
+                gone = self._number not in [entry['id'] for entry in entries(state)]
+        self._read()  # after the state: the event that explains it is there
+        if gone and not self.over:
+            print('the reservation %d is over: see the timeline' % self._number, flush=True)
+            self.over = True
+
+    def _read(self) -> None:
+        """Print the news of this reservation and note its end."""
+        for event in self._timeline.news():
+            if event['id'] == self._number and event['kind'] in WAKING:
+                print(line(event), flush=True)
+            if event['id'] == self._number and event['kind'] in ENDS:
+                self.over = True
+                self.by_session = self._last == 'SESSION_CLOSED'
+            self._last = event['kind']
+
+
+def end_program(process: 'subprocess.Popen[bytes]') -> None:
+    """End a program and all that it started: asked first, then by force."""
+    with contextlib.suppress(OSError):  # nothing of it is left
+        os.killpg(process.pid, signal.SIGTERM)
+        limit = time.monotonic() + TERM_S
+        while time.monotonic() < limit:
+            process.poll()
+            os.killpg(process.pid, 0)
+            time.sleep(0.05)
+        os.killpg(process.pid, signal.SIGKILL)
+    process.wait()
+
+
+def follow(holding: Holding, process: 'subprocess.Popen[bytes]', stopped: threading.Event) -> str:
+    """Wait for the end of the program, or end it; return why it was ended."""
+    try:
+        while process.poll() is None:
+            if stopped.is_set():
+                return 'stopped, '
+            if holding.over and not holding.by_session:
+                return 'over'
+            holding.look()
+        return ''
+    finally:
+        if process.poll() is None:
+            end_program(process)
+
+
+def run_program(gateway: Any, words: argparse.Namespace) -> int:
+    """Take the robot, run a program with it and give it back at the end of the program."""
+    program = words.program[1:] if words.program[:1] == ['--'] else words.program
+    name = os.path.basename(program[0]) if program else ''
+    if not program or shutil.which(program[0]) is None:
+        print('no program to run: %s' % ' '.join(program), file=sys.stderr)
+        return WRONG
+    result, number = obtain(gateway, words)
+    if result != DONE:
+        return result
+    stopped = threading.Event()
+    before = {
+        which: signal.signal(which, lambda *_: stopped.set())
+        for which in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+    }
+    result, outcome, holding = REFUSED, 'not started', None
+    try:
+        if not held(gateway, number):
+            outcome = 'not started: the robot was given suspended'
+            print(outcome, flush=True)
+            return result
+        holding = Holding(gateway, number)
+        process = subprocess.Popen(  # noqa: S603
+            program,
+            start_new_session=True,  # so that all it starts is ended with it
+            env={
+                **os.environ, 'RESERVATION_AS': words.who, 'RESERVATION_HOST': words.host,
+                'RESERVATION_PORT': str(words.port), 'RESERVATION_NAMESPACE': words.namespace,
+            },
+        )  # fmt: skip
+        why = follow(holding, process, stopped)
+        result = process.returncode if process.returncode >= 0 else 128 - process.returncode
+        outcome = '%s: %sexit status %d' % (name, why, result)
+        if why == 'over':
+            result = OVER
+    except OSError as error:
+        outcome, result = 'not started: %s' % error, WRONG
+        print(outcome, file=sys.stderr)
+    finally:
+        if holding is None or not holding.over:
+            try:
+                say(gateway.call('release', 'ReservationCommand', id=number, text=outcome))
+            except NotThereError as error:
+                print('not released: %s' % error, file=sys.stderr)
+        for which, handler in before.items():
+            signal.signal(which, handler)
+    return result
+
+
+def report(gateway: Any, words: argparse.Namespace) -> int:
+    """Print the use of the robot, from the events that the node keeps."""
+    events = Timeline(gateway).news()
+    if not events:
+        print('no event since the start of the node')
+        return DONE
+    first, last = stamp(events[0]['stamp']), stamp(events[-1]['stamp'])
+    asked: dict[int, float] = {}  # when each one that waits asked
+    taken: dict[int, tuple[str, float]] = {}  # who has the robot, and since when
+    rows: dict[str, list[float]] = {}  # times, then seconds asked, used and waited
+
+    def add(who: str, *values: float) -> None:
+        """Add to the row of a name."""
+        rows[who] = [a + b for a, b in zip(rows.get(who, [0.0] * 4), values, strict=True)]
+
+    for event in events:
+        kind, number, who, now = event['kind'], event['id'], event['who'], stamp(event['stamp'])
+        amount = float((re.findall(r'(\d+) s\b', event['text']) or ['0'])[-1])
+        if kind == 'ASKED':
+            asked[number] = now
+        elif kind == 'TAKEN':
+            taken[number] = who, now
+            add(who, 1, amount, 0, now - asked.pop(number, now))
+        elif kind == 'EXTENDED':
+            add(who, 0, amount, 0, 0)
+        elif kind in ENDS and number in taken:
+            add(who, 0, 0, now - taken.pop(number)[1], 0)
+        elif kind in ENDS and number in asked:
+            add(who, 0, 0, 0, now - asked.pop(number))
+        elif kind in ENDS and number and ' s used of ' in event['text']:  # taken before the first
+            add(who, 1, amount, now - first, 0)
+        elif kind == 'RESTARTED' and not number:  # an error of the node: nobody has it any more
+            for holder, since in taken.values():
+                add(holder, 0, 0, now - since, 0)
+            taken.clear()
+    for holder, since in taken.values():
+        add(holder, 0, 0, last - since, 0)
+    print('from %s to %s, in minutes' % (clock(first), clock(last)))
+    print('%-14s %5s %7s %7s %7s' % ('name', 'times', 'asked', 'used', 'waited'))
+    for who, (times, wanted, used, waited) in sorted(rows.items(), key=lambda row: -row[1][2]):
+        spent = (wanted / 60.0, used / 60.0, waited / 60.0)
+        print('%-14s %5d %7.1f %7.1f %7.1f' % (who, times, *spent))
+    held_for = sum(row[2] for row in rows.values())
+    print('free %.1f min of %.1f' % ((last - first - held_for) / 60.0, (last - first) / 60.0))
+    return DONE
 
 
 def status(gateway: Any, words: argparse.Namespace) -> int:
@@ -334,9 +526,13 @@ def parser() -> argparse.ArgumentParser:
         return added
 
     asked = order('reserve', reserve, 'ask the robot, wait for the turn and take it')
-    asked.add_argument('--for', dest='duration', type=seconds, required=True, metavar='10m')
-    asked.add_argument('--why', required=True, help='what the robot is needed for')
-    asked.add_argument('--moves', action='store_true', help='the robot will move')
+    ran = order('run', run_program, 'take the robot, run a program and give the robot back')
+    for added in (asked, ran):
+        added.add_argument('--for', dest='duration', type=seconds, required=True, metavar='10m')
+        added.add_argument('--why', required=True, help='what the robot is needed for')
+        added.add_argument('--moves', action='store_true', help='the robot will move')
+    ran.add_argument('program', nargs=argparse.REMAINDER, help='after --, with its words')
+    order('report', report, 'how the robot was used, by whom', who=False)
     order('watch', watch, 'wait until there is something the holder must know').add_argument(
         '--after', type=int, default=0, help='number of the last event already read'
     )

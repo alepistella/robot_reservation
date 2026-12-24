@@ -169,6 +169,8 @@ reservation note STEP "run 2 of 5"
 reservation release "5 runs, all good"
 ```
 
+In one line, with a program that does the work: `reservation run --for 10m --why "straight at 0.2 m/s" --moves -- ./trial.sh`. The robot is given back as soon as the program ends.
+
 `reservation reserve` ends when the robot is yours, and `reservation watch` ends at the first news that needs you: release asked, time nearly over, suspension. Left in the background, their end wakes the agent.
 
 ### The skill for the agents

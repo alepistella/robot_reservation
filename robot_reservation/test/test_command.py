@@ -3,8 +3,11 @@
 """Unit tests of the command of the agents, with a gateway made by the test."""
 
 import argparse
+from pathlib import Path
 import queue
 import sys
+import threading
+import time
 from types import SimpleNamespace
 from typing import Any
 
@@ -352,3 +355,200 @@ def test_watch_with_nothing_to_wait_for() -> None:
     """Without a reservation no news would come."""
     fake = Fake(state=[state(command.FREE)])
     assert run(fake, 'watch', '--as', 'alfa') == command.REFUSED
+
+
+HELD = ('run', '--as', 'alfa', '--for', '2m', '--why', 'trial', '--')
+TAKEN = [event(20, 'ASKED', 7, 'alfa'), event(21, 'TAKEN', 7, 'alfa')]
+
+
+def held(status: int = command.ACTIVE, more: Any = ()) -> Fake:
+    """Return a gateway that gives the reservation 7 to alfa, and the events after it."""
+    mine = entry(7, 'alfa', 99)
+    fake = Fake(state=[state(command.OFFERED, mine), state(status, mine)], events=[*TAKEN, *more])
+    fake.answers['request'] = {'success': True, 'message': '', 'id': 7, 'position': 0}
+    return fake
+
+
+def released(fake: Fake) -> list[str]:
+    """Return the outcomes given with a release."""
+    return [fields['text'] for name, fields in fake.asked if name == 'release']
+
+
+def shell(text: str) -> tuple[str, ...]:
+    """Return a program of the shell."""
+    return ('sh', '-c', text)
+
+
+@pytest.mark.req('RES-105', 'RES-106', 'RES-109', 'RES-111')
+def test_run_gives_the_robot_back_with_the_program(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The program finds the robot and the name; its exit status is the one of the command."""
+    monkeypatch.setenv('SEEN', str(tmp_path / 'seen'))
+    fake = held()
+    text = 'echo $RESERVATION_AS $RESERVATION_HOST $RESERVATION_PORT $RESERVATION_NAMESPACE'
+    robot = ('--host', 'rover', '--port', '9', '--robot', 'r1')
+    assert run(fake, *robot, *HELD, *shell(text + ' > "$SEEN"; exit 5')) == 5
+    assert (tmp_path / 'seen').read_text().split() == ['alfa', 'rover', '9', 'r1']
+    assert [name for name, _ in fake.asked] == ['request', 'take', 'release']
+    assert released(fake) == ['sh: exit status 5']
+
+
+@pytest.mark.req('RES-109')
+def test_run_of_a_program_ended_by_a_signal() -> None:
+    """A signal is told as the shell tells it."""
+    fake = held()
+    assert run(fake, *HELD, *shell('kill -KILL $$')) == 128 + 9
+    assert released(fake) == ['sh: exit status 137']
+
+
+@pytest.mark.req('RES-105', 'RES-109')
+def test_run_does_not_start_without_the_robot(tmp_path: Path) -> None:
+    """Refused, given suspended or with a program that does not exist, nothing starts."""
+    mark = tmp_path / 'started'
+    program = shell('touch "%s"' % mark)
+    fake = held()
+    fake.answers['request'] = {'success': False, 'message': 'no'}
+    assert run(fake, *HELD, *program) == command.REFUSED
+    fake = held(command.SUSPENDED)
+    assert run(fake, *HELD, *program) == command.REFUSED
+    assert released(fake) == ['not started: the robot was given suspended']
+    fake = held()
+    assert run(fake, *HELD, str(tmp_path / 'nothing')) == command.WRONG
+    assert not fake.asked  # nobody waits in the queue for a word written wrong
+    assert not mark.exists()
+    assert run(held(), *HELD) == command.WRONG
+
+
+@pytest.mark.req('RES-107', 'RES-109', 'RES-114')
+@pytest.mark.parametrize('stubborn', [False, True])
+def test_run_ends_the_program_with_the_reservation(
+    stubborn: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """At the end of the time the program and what it started are ended, also by force."""
+    monkeypatch.setattr(command, 'TERM_S', 0.5)
+    fake = held(more=[event(22, 'WARNED', 7, 'alfa', '60 s left')])
+    fake.answers['release'] = {'success': False, 'message': 'no reservation 7'}
+    mark = tmp_path / 'alive'
+    child = 'while :; do date > "%s"; sleep 0.05; done' % mark
+    program = ('trap "" TERM; ' if stubborn else '') + '(%s) & wait; sleep 30' % child
+    ring = fake.listen
+
+    def listen(name: str, kind: str) -> Any:
+        """End the reservation a moment after the program has started."""
+        if name == 'events':
+            threading.Timer(
+                0.7, lambda: fake.topics['events'].append(event(23, 'EXPIRED', 7, 'alfa'))
+            ).start()
+        return ring(name, kind)
+
+    monkeypatch.setattr(command, 'BELL_S', 0.1)
+    monkeypatch.setattr(fake, 'listen', listen)
+    monkeypatch.setattr(command, 'STATE_S', 0.2)
+    assert run(fake, *HELD, *shell(program)) == command.OVER
+    assert released(fake) == []
+    told = capsys.readouterr().out
+    assert '60 s left' in told and 'EXPIRED' in told
+    before = mark.read_text(), mark.stat().st_mtime_ns
+    time.sleep(0.3)
+    assert (mark.read_text(), mark.stat().st_mtime_ns) == before
+
+
+@pytest.mark.req('RES-107')
+def test_run_ends_the_program_when_the_reservation_is_gone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """After an error of the node no event tells the end: the state does."""
+    monkeypatch.setattr(command, 'STATE_S', 0.2)
+    fake = held()
+    fake.topics['state'].append(state(command.FREE))
+    assert run(fake, *HELD, *shell('sleep 30')) == command.OVER
+    assert released(fake) == []
+
+
+@pytest.mark.req('RES-106', 'RES-107')
+def test_run_lets_the_program_close_its_session() -> None:
+    """The close of the session ends the reservation and not the program; it is no error."""
+    ends = [event(22, 'SESSION_CLOSED', 0, ''), event(23, 'ENDED', 7, 'alfa', 'session closed')]
+    fake = held(more=ends)
+    fake.topics['state'].append(state(command.FREE))
+    assert run(fake, *HELD, *shell('sleep 1; exit 3')) == 3
+    assert released(fake) == []
+
+
+@pytest.mark.req('RES-106')
+def test_run_with_the_robot_gone_at_the_end() -> None:
+    """The release that finds nothing, or nobody, leaves the exit status of the program."""
+    fake = held()
+    fake.answers['release'] = {'success': False, 'message': 'no reservation 7'}
+    assert run(fake, *HELD, *shell('exit 0')) == 0
+    fake = held()
+    call = fake.call
+
+    def off(name: str, kind: str, /, **fields: Any) -> Any:
+        """Lose the robot at the release."""
+        if name == 'release':
+            raise command.NotThereError('off')
+        return call(name, kind, **fields)
+
+    fake.call = off  # type: ignore[method-assign]
+    assert run(fake, *HELD, *shell('exit 0')) == 0
+
+
+@pytest.mark.req('RES-108')
+@pytest.mark.parametrize('name', ['INT', 'TERM', 'HUP'])
+def test_run_stopped_ends_the_program_then_releases(name: str, tmp_path: Path) -> None:
+    """The robot is given back when nothing of the program can command it any more."""
+    fake = held()
+    mark = tmp_path / 'ended'
+    call = fake.call
+    order = []
+
+    def seen(service: str, kind: str, /, **fields: Any) -> Any:
+        """Keep whether the program had ended at the release."""
+        if service == 'release':
+            order.append(mark.exists())
+        return call(service, kind, **fields)
+
+    fake.call = seen  # type: ignore[method-assign]
+    text = 'trap "sleep 0.3; touch \'%s\'; exit 4" TERM; kill -%s $PPID; sleep 30 & wait'
+    assert run(fake, *HELD, *shell(text % (mark, name))) == 4
+    assert order == [True]
+    assert released(fake) == ['sh: stopped, exit status 4']
+
+
+@pytest.mark.req('RES-110')
+def test_report(capsys: pytest.CaptureFixture[str]) -> None:
+    """Time asked, used and waited of each name, the time free and from when it counts."""
+    fake = Fake(
+        events=[
+            event(60, 'ENDED', 3, 'old', 'x (90 s used of 600 s)'),  # taken before the first event
+            event(120, 'ASKED', 4, 'alfa', 'for 600 s; still; test'),
+            event(180, 'TAKEN', 4, 'alfa', 'for 600 s'),
+            event(200, 'EXTENDED', 4, 'alfa', '60 s more'),
+            event(210, 'ASKED', 5, 'beta'),
+            event(300, 'RELEASED', 4, 'alfa', 'good (120 s used of 660 s)'),
+            event(330, 'TAKEN', 5, 'beta', 'for 120 s'),
+            event(340, 'ASKED', 6, 'alfa'),
+            event(360, 'CANCELLED', 6, 'alfa'),
+            event(390, 'STEP', 5, 'beta'),
+        ]
+    )
+    assert run(fake, 'report') == command.DONE
+    told = capsys.readouterr().out.splitlines()
+    assert command.clock(60.0) in told[0] and command.clock(390.0) in told[0]
+    rows = {line.split()[0]: line.split()[1:] for line in told[2:-1]}
+    assert rows['alfa'] == ['1', '11.0', '2.0', '1.3']
+    assert rows['beta'] == ['1', '2.0', '1.0', '2.0']
+    assert rows['old'] == ['1', '10.0', '0.0', '0.0']
+    assert told[-1] == 'free 2.5 min of 5.5'
+
+
+@pytest.mark.req('RES-110')
+def test_report_of_nothing(capsys: pytest.CaptureFixture[str]) -> None:
+    """A node that has just started has nothing to tell."""
+    assert run(Fake(), 'report') == command.DONE
+    assert 'no event' in capsys.readouterr().out

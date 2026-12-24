@@ -25,7 +25,13 @@ This is a tool for agents that cooperate. It is no protection against somebody w
 reservation reserve --as alfa --for 10m --why "straight at 0.2 m/s on the carpet" --moves
 reservation watch --as alfa
 reservation status --events 20
+reservation run --as alfa --for 10m --why "straight at 0.2 m/s on the carpet" --moves -- ./trial.sh 0.2
+reservation report
 ```
+
+`run` waits for the robot, starts the program and gives the robot back as soon as the program ends, with its exit status as the outcome. The program finds the robot and the name in its environment, so `reservation extend --for 5m` works inside it. When the reservation ends first, or `run` is stopped, the program and all that it started are ended: asked with SIGTERM, by force after 10 s. A program that closes its own session as its last step is left to its end. A suspension does not end the program: its commands are refused until `resume`. The exit status is the one of the program, 128 and the number of the signal that ended it, or 124 when the reservation ended first.
+
+`report` tells from the events that the node keeps, the last 1000 since its start, how long each name asked, used and waited for the robot, and how long nobody had it.
 
 `watch` prints the news and the words to wait for the next one, with `--after` and the number of the last event read. A suspended holder is told when what stood above has ended, and goes on with `resume`. Exit status: 0 done, 1 refused, 2 wrong words, 3 robot not there, 4 the command itself does not work. `--robot` is another name of `--namespace`. `--host`, `--port`, `--namespace` and `--as` can be given in `RESERVATION_HOST`, `RESERVATION_PORT`, `RESERVATION_NAMESPACE` and `RESERVATION_AS`.
 
