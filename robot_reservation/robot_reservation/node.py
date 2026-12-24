@@ -116,6 +116,7 @@ class ReservationNode(Node):
         # The executor has one thread, so no data needs a lock.
         self._group = ReentrantCallbackGroup()
         self.rules = Reservations(limits, OWN_NAMES, self._log)
+        self.rules.record_sessions = bool(self._value('record_sessions', True))
         self.rules.record_reservations = bool(self._value('record_reservations', True))
         self.rules.offer_before_session = bool(self._value('offer_before_session', False))
         self._channels = Channels(self, robot, self.rules, self._write, self._group, self._log)

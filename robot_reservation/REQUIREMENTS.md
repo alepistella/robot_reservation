@@ -8,7 +8,7 @@ Revision 0.5.0, 2026-12-24. Status: DRAFT. It applies to the version after 0.2.0
 | 0.2.0 | 2026-12-22 | every requirement written with "shall", with the need it comes from and its method of verification; no behaviour changed, the identifiers are the same |
 | 0.3.0 | 2026-12-22 | one statement for each identifier: sixteen requirements with a second or third statement keep the first, and the others are RES-083 to RES-098; three are written as one statement; no behaviour changed |
 | 0.4.0 | 2026-12-24 | recording on request: RES-099 and RES-100 are new, RES-052 has the exception of RES-100; warning to a silent holder, RES-101; wait of the command for the connection, RES-102 |
-| 0.5.0 | 2026-12-24 | a recorder with nothing to record receives no topic, RES-103; the time used at the end of a reservation, RES-104; the place in the queue kept before the session, RES-112, RES-113, exception in RES-020; the orders `run` and `report`, RES-105 to RES-111 and RES-114 |
+| 0.5.0 | 2026-12-24 | a recorder with nothing to record receives no topic, RES-103; the time used at the end of a reservation, RES-104; the place in the queue kept before the session, RES-112, RES-113, exception in RES-020; the orders `run` and `report`, RES-105 to RES-111 and RES-114; sessions left out of the recordings, RES-115, exception in RES-052 |
 
 What the package must do. "Shall" marks what is mandatory, as BCP 14 (RFC 2119, RFC 8174) defines it. An identifier is never changed and never used again; a new requirement takes the next free number, so the numbers of a chapter are not all in a row.
 
@@ -95,9 +95,10 @@ Each requirement comes from one of the needs that the package answers.
 | RES-104 | The event of the end of a reservation that had the robot shall tell the time used and the time asked. | N5 | T |
 | RES-092 | The node shall give the events after a given number to who asks later. | N5 | T |
 | RES-051 | The holder shall be able to write its steps, results and anomalies in the timeline. | N5 | T |
-| RES-052 | The node shall record in one file from the start to the end of the session, or of a reservation outside a session, unless RES-100 leaves it out. | N5 | T |
+| RES-052 | The node shall record in one file from the start to the end of the session, or of a reservation outside a session, unless RES-100 or RES-115 leaves it out. | N5 | T |
 | RES-099 | On request the node shall start and end a recording that needs no reservation, and refuse the start when something is recorded already. | N5 | T |
 | RES-100 | The node shall leave out of the recordings the reservations outside a session, when a parameter says so. | N5 | T |
+| RES-115 | When a parameter says so, the node shall not record a session for being open. | N5 | T |
 | RES-053 | The node shall tell once for each recording a recorder that is missing, refuses, is silent or stops. | N5, N8 | T |
 | RES-093 | The node shall try again a recorder that failed. | N5, N8 | T |
 | RES-094 | The reservations shall go on when the recorder fails or is missing. | N8 | T |

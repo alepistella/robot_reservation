@@ -76,11 +76,11 @@ No retry in `ERROR`: a recorder that is not there is looked for every 5 s from `
 
 What is to be recorded, `recording_wanted` of the rules, that the recorder reads:
 
-| Session open | Recording asked | `record_reservations` | Recorded |
+| Recording asked | Session open and `record_sessions` | `record_reservations` | Recorded |
 |---|---|---|---|
 | yes | any | any | yes |
 | no | yes | any | yes |
-| no | no | true | while somebody has the robot, or a request that does not move waits |
+| no | no | true | while somebody has the robot, or waits for it and is not passed over |
 | no | no | false | no |
 
 `recording_asked` is an input set by the service `record`, kept in the state file. A session that opens or closes while a recording was asked changes nothing of it: the file goes on, and `record` ends it. With nothing to be recorded, a recorder that is not there does not hold the offers.

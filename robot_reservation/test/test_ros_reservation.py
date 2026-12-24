@@ -286,6 +286,28 @@ def test_the_holder_opens_the_session_itself(tmp_path: Path) -> None:
         robot.close()
 
 
+@pytest.mark.req('RES-115')
+def test_a_session_with_no_file(tmp_path: Path) -> None:
+    """With the parameters false the recorder that is not there holds nobody, session or not."""
+    robot = Robot(
+        't_no_file',
+        tmp_path,
+        recorder='recorder',
+        recording_directory='/tmp/bags',
+        record_sessions=False,
+        record_reservations=False,
+    )
+    try:
+        assert robot.call(SetSession, 'session', open=True, text='go').success
+        number = robot.ask('alfa', moves=True)
+        assert robot.act('take', number).message == 'yours'
+        assert robot.drive('alfa', 0.2)
+        assert not robot.states[-1].recording
+        assert not [event for event in robot.events if event.kind == 'RECORDER']
+    finally:
+        robot.close()
+
+
 @pytest.mark.req('RES-031')
 def test_robot_held_still(robot: Any) -> None:
     """A reservation with no motion passes services and no velocity."""

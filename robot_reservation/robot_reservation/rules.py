@@ -111,6 +111,7 @@ class Reservations(StateMachine):
         self.queue: list[Entry] = []
         self.session_open = False
         self.recording_asked = False  # by a request, whoever has the robot
+        self.record_sessions = True  # input: a session is recorded from its start to its end
         self.record_reservations = True  # input: a reservation outside a session is recorded
         self.offer_before_session = False  # input: the holder opens the session itself
         self.above: dict[str, str] = {}  # what acts now, and its effect: suspend or busy
@@ -465,10 +466,11 @@ class Reservations(StateMachine):
     @property
     def recording_wanted(self) -> bool:
         """Return whether there is, or is about to be, something to record."""
-        if self.session_open or self.recording_asked or not self.record_reservations:
-            return self.session_open or self.recording_asked
-        return self.holder is not None or any(
-            not self._waits_for_session(entry) for entry in self.queue
+        if self.recording_asked or (self.record_sessions and self.session_open):
+            return True
+        return self.record_reservations and (
+            self.holder is not None
+            or any(not self._waits_for_session(entry) for entry in self.queue)
         )
 
     def expected_start(self, now: float, wanted: Entry) -> float:

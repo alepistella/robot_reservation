@@ -864,6 +864,34 @@ def test_reservations_can_be_left_out_of_the_recordings(desk: Desk) -> None:
     assert desk.rules.recording_wanted
 
 
+@pytest.mark.req('RES-115')
+def test_sessions_can_be_left_out_of_the_recordings(desk: Desk) -> None:
+    """Then a session starts no file, and the one that is asked inside ends alone."""
+    rules = desk.rules
+    rules.record_sessions = rules.record_reservations = False
+    rules.set_session(desk.now, True, 'go')
+    desk.hold('alfa', moves=True)
+    assert not rules.recording_wanted
+    assert rules.set_recording(desk.now, True).success
+    assert rules.recording_wanted
+    assert rules.set_recording(desk.now, False).success
+    assert not rules.recording_wanted
+    assert rules.session_open and rules.holder.who == 'alfa'
+
+
+@pytest.mark.req('RES-115')
+def test_reservations_alone_can_be_recorded(desk: Desk) -> None:
+    """Each parameter tells of its own: a session with nobody in it has no file."""
+    desk.rules.record_sessions = False
+    desk.rules.set_session(desk.now, True, 'go')
+    assert not desk.rules.recording_wanted
+    number = desk.hold('alfa', moves=True)
+    assert desk.rules.recording_wanted
+    desk.rules.release(desk.now, number, 'done')
+    desk.go()
+    assert not desk.rules.recording_wanted
+
+
 # ---- errors inside -----------------------------------------------------------------
 
 
