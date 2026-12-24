@@ -8,6 +8,7 @@ Revision 0.4.0, 2026-12-24. Status: CHECKED. It applies to version 0.2.0 of the 
 | 0.2.0 | 2026-12-22 | every requirement written with "shall", with the need it comes from and its method of verification; no behaviour changed, the identifiers are the same |
 | 0.3.0 | 2026-12-22 | one statement for each identifier: sixteen requirements with a second or third statement keep the first, and the others are RES-083 to RES-098; three are written as one statement; no behaviour changed |
 | 0.4.0 | 2026-12-24 | recording on request: RES-099 and RES-100 are new, RES-052 has the exception of RES-100; warning to a silent holder, RES-101; wait of the command for the connection, RES-102 |
+| 0.5.0 | 2026-12-24 | a recorder with nothing to record receives no topic, RES-103 |
 
 What the package must do. "Shall" marks what is mandatory, as BCP 14 (RFC 2119, RFC 8174) defines it. An identifier is never changed and never used again; a new requirement takes the next free number, so the numbers of a chapter are not all in a row.
 
@@ -97,6 +98,7 @@ Each requirement comes from one of the needs that the package answers.
 | RES-053 | The node shall tell once for each recording a recorder that is missing, refuses, is silent or stops. | N5, N8 | T |
 | RES-093 | The node shall try again a recorder that failed. | N5, N8 | T |
 | RES-094 | The reservations shall go on when the recorder fails or is missing. | N8 | T |
+| RES-103 | While nothing is to be recorded, the node shall stop a recorder that is in pause, so that it receives no topic. | N8 | T |
 | RES-054 | The command `timeline` shall tell, from one or several recordings, who asked, commanded and was refused, and when. | N5, N6 | T |
 | RES-095 | The command `timeline` shall tell each fact once and leave out the facts of an earlier recording. | N5 | T |
 

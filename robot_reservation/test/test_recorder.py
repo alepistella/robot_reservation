@@ -95,6 +95,7 @@ def desk() -> Desk:
     """Return a recorder ready, with nothing to record."""
     made = Desk()
     assert made.go(1.0) == []
+    made.bag.asked.clear()
     return made
 
 
@@ -177,7 +178,54 @@ def test_after_a_restart_of_the_node(paused: bool, news: str) -> None:
     desk.machine.wanted = not paused
     assert desk.go(1.0) == [news + ' /bags/old']
     assert desk.machine.in_course == ('' if paused else '/bags/old')
+    assert desk.bag.asked == (['is_paused', 'stop'] if paused else ['is_paused'])
+
+
+@pytest.mark.req('RES-103')
+def test_a_recorder_in_pause_is_stopped() -> None:
+    """In pause it receives every topic and throws it away; after a stop it receives none."""
+    desk = Desk()
+    desk.bag.paused = True
+    assert desk.go(10.0) == []
+    assert desk.bag.asked == ['is_paused', 'stop']
+    # Started again: it listens again.
+    desk.bag.there = False
+    assert desk.go(20.0) == []
+    desk.bag.there = True
+    assert desk.go(10.0) == []
+    assert desk.bag.asked == ['is_paused', 'stop'] * 2
+    desk.machine.wanted = True
+    assert desk.go(1.0) == ['recording /bags/a']
+
+
+@pytest.mark.req('RES-103')
+def test_the_recording_of_others_goes_on() -> None:
+    """A recorder that writes a file that the node did not ask is left alone."""
+    desk = Desk()
+    assert desk.go(20.0) == []
     assert desk.bag.asked == ['is_paused']
+    assert not desk.machine.recording
+
+
+@pytest.mark.req('RES-103')
+def test_a_recorder_that_does_not_answer_is_no_news() -> None:
+    """Nobody asked a recording: nothing is told, and the next one has its own news."""
+    desk = Desk()
+    desk.bag.silent = True
+    assert desk.go(30.0) == []
+    desk.machine.wanted = True
+    assert desk.go(12.0) == ['NOT RECORDING: no answer']
+
+
+@pytest.mark.req('RES-052', 'RES-103')
+def test_a_recording_asked_while_the_recorder_is_looked_at() -> None:
+    """The file has the name of the request."""
+    desk = Desk()
+    desk.bag.paused = True
+    desk.go(0.2)
+    desk.machine.label = 'b'
+    desk.machine.wanted = True
+    assert desk.go(2.0) == ['recording /bags/b']
 
 
 @pytest.mark.req('RES-053')

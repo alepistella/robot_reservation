@@ -35,7 +35,7 @@ One difference from a machine that only takes requests in a queue: `request`, `t
 Three more differences, on purpose:
 
 - the news of who acts from below (`set_above`, `set_stop`) also change the state at once: a command of the holder that arrives in the same tenth of a second must not pass;
-- `failure_told` and `_may_be_open` of the recorder are memory of what was said and asked, across several states, and not modes;
+- `failure_told`, `_may_be_open` and `_at_rest` of the recorder are memory of what was said and asked, across several states, and not modes;
 - the state file is written to the disk in the ticker, at each event: it is small, and events are few.
 
 The ticker and the time-outs run on a clock that nobody moves: a correction of the clock of the robot does not stop them.
@@ -62,13 +62,13 @@ An error leaves nobody with the robot, an empty queue and the session closed, an
 | Number | State | Work | May go to |
 |---|---|---|---|
 | 10 | SETUP | make the clients | IDLE, WAIT_FOR_RECORDER |
-| 15 | WAIT_FOR_RECORDER | a file may be open from before: ask whether it is still written | IDLE, RECORDING |
-| 20 | IDLE | wait until something is to be recorded | STOP_BEFORE |
-| 30 | STOP_BEFORE | close what is being written for others | RESUME |
+| 15 | WAIT_FOR_RECORDER | the node or the recorder has just started: ask whether it writes, a file of before or one of others, or is in pause | IDLE, STOP_BEFORE, RECORDING |
+| 20 | IDLE | wait until something is to be recorded, or a recorder starts | WAIT_FOR_RECORDER, STOP_BEFORE |
+| 30 | STOP_BEFORE | close what is being written for others, or end the pause of a recorder that has nothing to record | IDLE, RESUME |
 | 32 | RESUME | take the recorder out of its pause | RECORD |
 | 34 | RECORD | ask the new file | RECORDING |
 | 40 | RECORDING | wait for the end; every 5 s go and look | CHECK, CLOSE |
-| 45 | CHECK | ask whether the file is still written | IDLE, RECORDING |
+| 45 | CHECK | ask whether the file is still written | STOP_BEFORE, RECORDING |
 | 50 | CLOSE | close the file | IDLE |
 
 No retry in `ERROR`: a recorder that is not there is looked for every 5 s from `FAILURE`, and the offers go on without it.

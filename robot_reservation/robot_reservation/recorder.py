@@ -7,6 +7,9 @@ The recorder is a node of rosbag2 that runs beside the robot. A recording is
 asked as stop, resume, record, a state for each call: one that records already
 refuses a new file, after a stop the recorder stays in pause, and one in pause at
 the record loses the latched topics, which are sent only once. No call waits.
+
+In pause the recorder receives every topic and throws it away; after a stop it receives
+none. One found in pause while nothing is to be recorded, as after its start, is stopped.
 """
 
 from typing import Any
@@ -40,6 +43,7 @@ class Recorder(StateMachine):
         self.uri = ''  # file in course, or the last one
         self.failure_told = False  # the failure of now is already in the news
         self._may_be_open = False  # the recorder was asked to write `uri` and not to close it
+        self._at_rest = False  # stopped by the node, or writing for others: nothing to do
         self._node = node
         self._directory = directory.rstrip('/')
         self._group = group
@@ -129,21 +133,32 @@ class Recorder(StateMachine):
         self.change_machine_state(states.WAIT_FOR_RECORDER if maybe else states.IDLE)
 
     def _state_wait_for_recorder(self, now: float) -> None:
-        """Ask a recorder found at the start whether the file is still written."""
+        """Ask a recorder found at a start, of the node or its own, what it does."""
         self._look(now, 'still recording ' + self.uri)
 
     def state_idle(self, now: float) -> None:
         """Wait until something is to be recorded."""
         if not self.wanted:
             self.failure_told = False  # the next recording has its own news
-        if self.recorder and self.wanted:
-            self.uri = (self._directory + '/' if self._directory else '') + self.label
+        if not self.recorder:
+            return
+        there = self._services[states.WAIT_FOR_RECORDER].service_is_ready()
+        self._at_rest = self._at_rest and there
+        if self.wanted:
             self.change_machine_state(states.STOP_BEFORE)
+        elif there and not self._at_rest:
+            self.change_machine_state(states.WAIT_FOR_RECORDER)
 
     def _state_stop_before(self, now: float) -> None:
-        """Close what the recorder may be writing for others."""
-        if self._ask(now) is not None:
+        """Close what the recorder may be writing for others, or end its pause."""
+        if self._ask(now) is None:
+            return
+        self._at_rest = True
+        if self.wanted:
+            self.uri = (self._directory + '/' if self._directory else '') + self.label
             self.change_machine_state(states.RESUME)
+        else:
+            self.change_machine_state(states.IDLE)
 
     def _state_resume(self, now: float) -> None:
         """Take the recorder out of its pause."""
@@ -182,8 +197,8 @@ class Recorder(StateMachine):
             self.change_machine_state(states.IDLE)
 
     def fail(self, reason: str) -> None:
-        """Tell the failure once, until something works again."""
-        if not self.failure_told:
+        """Tell the failure once, until something works again; only of what was asked."""
+        if not self.failure_told and (self.wanted or self._may_be_open):
             what = 'NOT CLOSED' if self.state == states.CLOSE else 'NOT RECORDING'
             self._news.append('%s: %s' % (what, reason))
         self.failure_told = True
@@ -195,9 +210,18 @@ class Recorder(StateMachine):
         result = self._ask(now)
         if result is None:
             return
-        self._may_be_open = not result.paused
-        self._done('INTERRUPTED ' + self.uri if result.paused else words)
-        self.change_machine_state(states.IDLE if result.paused else states.RECORDING)
+        ours = self._may_be_open
+        self._may_be_open = ours and not result.paused
+        if result.paused:
+            self._done('INTERRUPTED ' + self.uri if ours else '')
+            self.change_machine_state(states.STOP_BEFORE)
+        elif ours:
+            self._done(words)
+            self.change_machine_state(states.RECORDING)
+        else:
+            self._done('')
+            self._at_rest = True  # what others record is left alone
+            self.change_machine_state(states.IDLE)
 
     def _done(self, words: str) -> None:
         """Tell what was done; a failure after this one is a new one."""
