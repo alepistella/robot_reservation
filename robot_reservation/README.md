@@ -31,7 +31,7 @@ reservation status --events 20
 
 ## The recording
 
-The node calls the services of the rosbag2 recorder: a file starts with the session, or with a reservation outside a session, and ends with it. While it records it asks the recorder every 5 s whether it still writes; if not, the timeline says so and a new file is started. A file has the date and time of its start as its name. A recorder in pause, as after a start with `--start-paused`, receives every topic of the robot and throws it away: with nothing to record the node stops it, and it receives none until the next file.
+The node calls the services of the rosbag2 recorder: a file starts with the session, or with a reservation outside a session, and ends with it. While it records it asks the recorder every 5 s whether it still writes; if not, the timeline says so and a new file is started. A file has the date and time of its start as its name. A recorder in pause, as after a start with `--start-paused`, receives every topic of the robot and throws it away: with nothing to record the node stops it, and it receives none until the next file. The recorder named in `recorder` is for the node alone: a file that somebody else has put in pause is closed when the node starts again, and `resume` then writes nothing. A recorder that was killed and started again within a few seconds is not noticed, and receives every topic until the end of the next recording.
 
 The service `record` starts a file for who only wants to record: it takes no reservation, nobody waits for it, and it goes on until `record` ends it, also across a session or a restart of the node. The request has no name: whoever calls `record` can end the recording that another asked. The timeline tells the start and the end that were asked.
 
