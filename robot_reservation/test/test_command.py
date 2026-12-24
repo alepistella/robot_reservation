@@ -5,6 +5,7 @@
 import argparse
 from pathlib import Path
 import queue
+import signal
 import sys
 import threading
 import time
@@ -455,6 +456,87 @@ def test_run_ends_the_program_with_the_reservation(
     before = mark.read_text(), mark.stat().st_mtime_ns
     time.sleep(0.3)
     assert (mark.read_text(), mark.stat().st_mtime_ns) == before
+
+
+class Endless:
+    """A topic that always has one more message, the last one again."""
+
+    def __init__(self, *messages: Any) -> None:
+        """Take the messages in their order."""
+        self._messages = list(messages)
+        self.reads = 0
+
+    def get(self, timeout: float) -> Any:
+        """Return the next message; a test that reads for ever fails."""
+        self.reads += 1
+        assert self.reads < 100
+        return self._messages.pop(0) if len(self._messages) > 1 else self._messages[0]
+
+
+@pytest.mark.req('RES-105')
+def test_run_with_the_reservation_over_before_the_start(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Ended right after it was taken: nothing starts, nothing is released."""
+    fake = held()
+    mine = state(command.OFFERED, entry(7, 'alfa'))
+    topics = [Endless(mine), Endless(mine, state(command.ACTIVE, entry(8, 'beta')))]
+    monkeypatch.setattr(fake, 'listen', lambda name, kind: topics.pop(0))
+    assert run(fake, *HELD, *shell('exit 5')) == command.REFUSED
+    assert 'the reservation is over (reservation 7)' in capsys.readouterr().out
+    assert released(fake) == []
+
+
+@pytest.mark.req('RES-105', 'RES-108')
+def test_run_stopped_before_the_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Told to stop while it waits to know that its commands pass, it gives the robot back."""
+    fake = held()
+    mine = state(command.OFFERED, entry(7, 'alfa'))
+    waiting = Endless(mine)
+    get = waiting.get
+
+    def stop(timeout: float) -> Any:
+        """Ask the end at the third message."""
+        if waiting.reads == 3:
+            signal.raise_signal(signal.SIGTERM)
+        return get(timeout)
+
+    monkeypatch.setattr(waiting, 'get', stop)
+    topics: list[Any] = [Endless(mine), waiting]
+    monkeypatch.setattr(fake, 'listen', lambda name, kind: topics.pop(0))
+    assert run(fake, *HELD, *shell('exit 5')) == command.REFUSED
+    assert released(fake) == ['not started: stopped']
+
+
+@pytest.mark.req('RES-106')
+def test_run_leaves_nothing_of_the_program_behind(tmp_path: Path) -> None:
+    """What the program left in the background is ended before the release."""
+    fake = held()
+    mark = tmp_path / 'alive'
+    child = '(while :; do date > "%s"; sleep 0.05; done) & sleep 0.3; exit 6' % mark
+    assert run(fake, *HELD, *shell(child)) == 6
+    before = mark.stat().st_mtime_ns
+    time.sleep(0.3)
+    assert mark.stat().st_mtime_ns == before
+    assert released(fake) == ['sh: exit status 6']
+
+
+@pytest.mark.req('RES-106')
+def test_run_with_the_gateway_gone_tells_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The program is ended, and the outcome does not say that it never started."""
+    monkeypatch.setattr(command, 'LOST_S', 0.0)
+    fake = held()
+    call = fake.call
+
+    def off(name: str, kind: str, /, **fields: Any) -> Any:
+        """Give no events."""
+        if name == 'get_events':
+            raise command.NotThereError('off')
+        return call(name, kind, **fields)
+
+    fake.call = off  # type: ignore[method-assign]
+    assert run(fake, *HELD, *shell('sleep 30')) == command.NOT_THERE
+    assert released(fake) == ['sh: ended, no answer from the reservation']
 
 
 @pytest.mark.req('RES-107')

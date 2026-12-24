@@ -27,7 +27,7 @@ export RESERVATION_HOST=<computer of the gateway> RESERVATION_AS=<your name>
 5. Write what you do: `reservation note STEP "run 2 of 5"`, and `RESULT` or `ANOMALY` when there is one.
 6. Give the robot back as soon as you have finished, with the outcome: `reservation release "5 runs, all good"`.
 
-When the work is one program, `reservation run --for 10m --why "<what>" --moves -- <program>` does steps 2 and 6: it waits, runs the program with the robot and gives it back at once when the program ends. The program extends with `reservation extend --for 5m`; when the time ends first, it is ended.
+When the work is one program, `reservation run --for 10m --why "<what>" --moves -- <program>` does steps 2 and 6: it waits, runs the program with the robot and gives it back at once when the program ends. The program extends with `reservation extend --for 5m`; when the time ends first, it is ended. What it left in the background is ended too, but not what runs on another computer through `ssh`, in a container of `docker run -d` or in a session of its own (`setsid`): the program ends those itself.
 
 ## What the news asks of you
 

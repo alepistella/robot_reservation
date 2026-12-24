@@ -131,8 +131,8 @@ Each requirement comes from one of the needs that the package answers.
 | RES-102 | The command `reservation` shall wait no more than 5 s for the connection to the robot. | N7 | T |
 | RES-082 | `reserve` and `watch` shall end when there is something for the agent to do. | N7 | T |
 | RES-105 | The command `reservation run` shall start the given program only when it has the robot and its commands pass. When the robot is given suspended, it shall release it and end as not started. | N7 | T |
-| RES-106 | The command `reservation run` shall release the robot when the program ends, with its exit status in the outcome. A reservation already over, as after the close of the session by the program, is no error. | N7 | T |
-| RES-107 | When the reservation ends before the program, for a cause other than the close of the session, `reservation run` shall end the program and all that it started: SIGTERM, 10 s, SIGKILL. | N7 | T |
+| RES-106 | The command `reservation run` shall release the robot when the program ends, with its exit status in the outcome, after it has ended what the program left in its process group. A reservation already over, as after the close of the session by the program, is no error. | N7 | T |
+| RES-107 | When the reservation ends before the program, for a cause other than the close of the session, `reservation run` shall end the program and its process group: SIGTERM, 10 s, SIGKILL. | N7 | T |
 | RES-108 | When `reservation run` is told to stop by SIGINT, SIGTERM or SIGHUP, it shall end the program first and release the robot after. | N7 | T |
 | RES-109 | The exit status of `reservation run` shall be the one of the program, 128 and the number of the signal when a signal ended it; 124 when RES-107 ended it; the one of RES-098 when it did not start. | N7 | T |
 | RES-111 | The program of `reservation run` shall find in its environment the robot and the name of the holder, so that `extend` and `note` work in it with no other word. | N7 | T |

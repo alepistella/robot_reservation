@@ -37,6 +37,7 @@ WRONG = 2
 NOT_THERE = 3
 BROKEN = 4
 OVER = 124  # as the command timeout
+OVER_BEFORE = 'the reservation is over'
 FREE, OFFERED, ACTIVE, SUSPENDED = range(4)
 STATUS = ('free', 'offered', 'active', 'suspended')
 PACKAGE = 'robot_reservation_interfaces'
@@ -244,13 +245,16 @@ def watch(gateway: Any, words: argparse.Namespace) -> int:
                 state = states.get_nowait()
 
 
-def held(gateway: Any, number: int) -> bool:
-    """Return whether the commands of the reservation just taken pass."""
+def held(gateway: Any, number: int, stopped: threading.Event) -> str:
+    """Return why the commands of the reservation just taken do not pass, empty when they do."""
     states = gateway.listen('state', 'ReservationState')
-    while True:
+    while not stopped.is_set():
         state = first_state(states)
-        if state['holder']['id'] == number and state['status'] in (ACTIVE, SUSPENDED):
-            return bool(state['status'] == ACTIVE)
+        if number not in [entry['id'] for entry in entries(state)]:
+            return OVER_BEFORE
+        if state['status'] in (ACTIVE, SUSPENDED):
+            return '' if state['status'] == ACTIVE else 'the robot was given suspended'
+    return 'stopped'
 
 
 class Holding:
@@ -321,8 +325,7 @@ def follow(holding: Holding, process: 'subprocess.Popen[bytes]', stopped: thread
             holding.look()
         return ''
     finally:
-        if process.poll() is None:
-            end_program(process)
+        end_program(process)  # also what it left in the background
 
 
 def run_program(gateway: Any, words: argparse.Namespace) -> int:
@@ -340,11 +343,12 @@ def run_program(gateway: Any, words: argparse.Namespace) -> int:
         which: signal.signal(which, lambda *_: stopped.set())
         for which in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
     }
-    result, outcome, holding = REFUSED, 'not started', None
+    result, outcome, why, holding = REFUSED, 'not started', '', None
     try:
-        if not held(gateway, number):
-            outcome = 'not started: the robot was given suspended'
-            print(outcome, flush=True)
+        why = held(gateway, number, stopped)
+        if why:
+            outcome = 'not started: ' + why
+            print('%s (reservation %d)' % (outcome, number), flush=True)
             return result
         holding = Holding(gateway, number)
         process = subprocess.Popen(  # noqa: S603
@@ -355,6 +359,7 @@ def run_program(gateway: Any, words: argparse.Namespace) -> int:
                 'RESERVATION_PORT': str(words.port), 'RESERVATION_NAMESPACE': words.namespace,
             },
         )  # fmt: skip
+        outcome = '%s: ended, no answer from the reservation' % name
         why = follow(holding, process, stopped)
         result = process.returncode if process.returncode >= 0 else 128 - process.returncode
         outcome = '%s: %sexit status %d' % (name, why, result)
@@ -364,7 +369,7 @@ def run_program(gateway: Any, words: argparse.Namespace) -> int:
         outcome, result = 'not started: %s' % error, WRONG
         print(outcome, file=sys.stderr)
     finally:
-        if holding is None or not holding.over:
+        if why != OVER_BEFORE and (holding is None or not holding.over):
             try:
                 say(gateway.call('release', 'ReservationCommand', id=number, text=outcome))
             except NotThereError as error:
