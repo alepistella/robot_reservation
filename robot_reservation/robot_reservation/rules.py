@@ -111,6 +111,7 @@ class Reservations(StateMachine):
         self.queue: list[Entry] = []
         self.session_open = False
         self.recording_asked = False  # by a request, whoever has the robot
+        self.recording_of_before = False  # asked before a restart: not known if it goes on
         self.record_sessions = True  # input: a session is recorded from its start to its end
         self.record_reservations = True  # input: a reservation outside a session is recorded
         self.offer_before_session = False  # input: the holder opens the session itself
@@ -355,11 +356,13 @@ class Reservations(StateMachine):
         """Start or end a recording that needs no reservation and makes nobody wait."""
         if not self.ready:
             return Answer(False, STARTING)
-        if asked and self.recording_wanted:
-            return Answer(False, 'something is recorded already')
-        if asked == self.recording_asked:
-            return Answer(False, 'no recording was asked')
+        if not self.recording_of_before:  # else who asks now asks anew
+            if asked and self.recording_wanted:
+                return Answer(False, 'something is recorded already')
+            if asked == self.recording_asked:
+                return Answer(False, 'no recording was asked')
         self.recording_asked = asked
+        self.recording_of_before = False
         kind = 'RECORDING_ASKED' if asked else 'RECORDING_END_ASKED'
         self._tell(now, kind, None, 'by the service record')
         return Answer(True, 'recording asked' if asked else 'end of the recording asked')
@@ -522,6 +525,7 @@ class Reservations(StateMachine):
         self.session_open = bool(saved['session_open'])
         # a file of a version before this one has no such line
         self.recording_asked = bool(saved.get('recording_asked', False))
+        self.recording_of_before = self.recording_asked
         self.queue = [Entry(**entry) for entry in saved['queue']]
         self.holder = Entry(**saved['holder']) if saved['holder'] is not None else None
         if (self.holder is not None) != (state in STATUS):

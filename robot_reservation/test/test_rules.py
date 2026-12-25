@@ -853,6 +853,21 @@ def test_a_recording_that_was_asked_goes_on_after_a_restart(desk: Desk) -> None:
     assert after.rules.ready and not after.rules.recording_wanted
 
 
+@pytest.mark.req('RES-117')
+def test_after_a_restart_a_recording_can_be_asked_anew(desk: Desk) -> None:
+    """Until it is known whether the one of before goes on, a request is a new one."""
+    desk.rules.set_recording(desk.now, True)
+    saved = desk.rules.saved(desk.now)
+    after = Desk.__new__(Desk)
+    after.now, after.events, after.rules = desk.now, [], Reservations(LIMITS)
+    after.rules.restore(saved, 1.0)
+    after.go()
+    assert after.rules.recording_of_before
+    assert after.rules.set_recording(after.now, True).success
+    assert after.rules.recording_wanted and not after.rules.recording_of_before
+    assert not after.rules.set_recording(after.now, True).success
+
+
 @pytest.mark.req('RES-100')
 def test_reservations_can_be_left_out_of_the_recordings(desk: Desk) -> None:
     """Then only a session and a request are recorded."""

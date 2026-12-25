@@ -349,6 +349,70 @@ def test_a_recording_cut_by_a_restart_waits_to_be_asked_again(
         robot.close()
 
 
+@pytest.mark.req('RES-117')
+@pytest.mark.parametrize('ended', [True, False])
+def test_a_recording_asked_before_the_recorder_is_back(ended: bool, tmp_path: Path) -> None:
+    """After a restart that cut a file, who asks again gets one when the recorder comes."""
+    robot = Robot(
+        't_anew_%s' % ended,
+        tmp_path,
+        recorder='recorder',
+        recording_directory='/tmp/bags',
+        record_sessions=False,
+        record_reservations=False,
+        state_file=str(tmp_path / 'state.json'),
+    )
+    files: list[str] = []
+
+    def record(message: Any, response: Any) -> Any:
+        """Note the file asked."""
+        files.append(message.uri)
+        return response
+
+    def is_paused(_: Any, response: Any) -> Any:
+        """Tell that nothing is written before a file is asked."""
+        response.paused = not files
+        return response
+
+    def serve() -> list[Any]:
+        """Start the recorder."""
+        make = robot.node.create_service
+        return [
+            make(Stop, 'recorder/stop', lambda _, response: response),
+            make(Resume, 'recorder/resume', lambda _, response: response),
+            make(Record, 'recorder/record', record),
+            make(IsPaused, 'recorder/is_paused', is_paused),
+        ]
+
+    client = robot.node.create_client(SetBool, 'reservation/record')
+
+    def ask(data: bool) -> bool:
+        """Ask the start or the end of a recording."""
+        assert robot.spin(5.0, client.service_is_ready)
+        return bool(robot.answer(client, SetBool.Request(data=data)).success)
+
+    try:
+        recorder = serve()
+        assert ask(True)
+        assert robot.told('RECORDER', 'recording /tmp/bags')
+        robot.spin(1.0)  # the name of the file is saved after it is told
+        robot.halt(signal.SIGKILL)
+        for service in recorder:
+            robot.node.destroy_service(service)
+        files.clear()
+        robot.start()
+        assert robot.told('RECORDER', 'NOT RECORDING')
+        robot.events.clear()
+        assert not ended or ask(False)
+        assert ask(True)
+        assert robot.told('RECORDER', 'NOT RECORDING')  # who asks now is told as well
+        serve()
+        assert robot.spin(15.0, lambda: len(files) == 1 and robot.states[-1].recording)
+        assert not any('not started again' in event.text for event in robot.events)
+    finally:
+        robot.close()
+
+
 @pytest.mark.req('RES-115')
 def test_a_session_with_no_file(tmp_path: Path) -> None:
     """With the parameters false the recorder that is not there holds nobody, session or not."""

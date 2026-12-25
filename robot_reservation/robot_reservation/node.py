@@ -133,7 +133,6 @@ class ReservationNode(Node):
         )
         self._events: collections.deque[ReservationEvent] = collections.deque(maxlen=KEPT_EVENTS)
         self._sequence = 0
-        self._restarted = False  # a recording asked before a restart: not known if it goes on
         self._desk: list[Any] = []  # services of the reservation, open when the rules are ready
         self._restore()
         self.create_timer(STEP_S, self._step, callback_group=self._group, clock=STEADY)
@@ -222,6 +221,8 @@ class ReservationNode(Node):
         answer = self.rules.set_recording(self._now(), request.data)
         # Now and not at the next tick: an end and a start may come between two.
         self._recorder.wanted = self.rules.recording_wanted
+        if answer.success and request.data:
+            self._recorder.failure_told = False  # also when one of before a restart was wanted
         self._save()
         return fill(response, answer)
 
@@ -272,10 +273,10 @@ class ReservationNode(Node):
 
     def _forget_a_cut_recording(self) -> None:
         """After a restart, keep the recording that was asked only if it is still written."""
-        if not self._restarted or self._recorder.looking:
+        if not self.rules.recording_of_before or self._recorder.looking:
             return
-        self._restarted = False
-        if self.rules.recording_asked and not self._recorder.in_course:
+        self.rules.recording_of_before = False
+        if not self._recorder.in_course:
             self.rules.recording_asked = False
             self._write('RECORDER', '', 'the recording that was asked is not started again')
             self._save()
@@ -372,7 +373,6 @@ class ReservationNode(Node):
             passed = max(0.0, time.time() - float(saved['date']))
             self.rules.restore(saved, passed)
             self._recorder.go_on(str(saved.get('recording', '')))
-            self._restarted = bool(saved.get('recording_asked', False))
         except (OSError, ValueError, KeyError, TypeError) as error:
             self.get_logger().error('reservations of before not read: %s' % error)
 
