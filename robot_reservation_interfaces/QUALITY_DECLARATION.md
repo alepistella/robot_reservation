@@ -1,6 +1,6 @@
 # Quality declaration of `robot_reservation_interfaces`
 
-Version 0.2.0, against REP 2004 (package quality categories). Date of the declaration: 2026-12-24.
+Version 0.3.0, against REP 2004 (package quality categories). Date of the declaration: 2026-12-25.
 
 ## Claim
 
@@ -8,7 +8,7 @@ The package claims **Quality Level 4**. Level 3 asks for a stable version, 1.0.0
 
 | # | Subject | State of the package | Satisfies the text of |
 |---|---|---|---|
-| 1 | Version | 0.2.0, semantic versioning: below 1.0.0 | Level 4 only |
+| 1 | Version | 0.3.0, semantic versioning: below 1.0.0 | Level 4 only |
 | 1.iii | Public interface declared | the definition files | Level 1 |
 | 2 | Change control | pull requests with every check, signed off (`CONTRIBUTING.md`) | Level 4 only |
 | 3 | Documentation | README; comments in the sources; licence and copyright in every file | Level 1 |

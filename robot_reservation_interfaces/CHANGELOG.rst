@@ -2,6 +2,10 @@
 Changelog for package robot_reservation_interfaces
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.3.0 (2026-12-25)
+------------------
+* No change
+
 0.2.0 (2026-12-24)
 ------------------
 * ``ReservationEvent``: kinds ``RECORDING_ASKED`` and ``RECORDING_END_ASKED``

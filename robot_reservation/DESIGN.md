@@ -1,6 +1,6 @@
 # Design of `robot_reservation`
 
-Revision 0.4.0, 2026-12-24. Status: DRAFT. It applies to the version after 0.2.0 of the package.
+Revision 0.4.0, 2026-12-25. Status: CHECKED. It applies to version 0.3.0 of the package.
 
 | Revision | Date | Change |
 |---|---|---|
@@ -102,4 +102,4 @@ An agent that needs two robots reserves them one after the other. Two agents tha
 
 Checked by `test/test_machine.py`: the tables of this file against `states.py`, and rule 2.
 
-Checked against: the ROS 2 developer guide and code style (living, read for Jazzy and Lyrical) and the tables of `states.py`, 2026-12-24; the tables by `test/test_machine.py`. Deviations: the four differences from the rules of construction are listed above, each with its reason.
+Checked against: the ROS 2 developer guide and code style (living, read for Jazzy and Lyrical) and the tables of `states.py`, 2026-12-25; the tables by `test/test_machine.py`. Deviations: the four differences from the rules of construction are listed above, each with its reason.

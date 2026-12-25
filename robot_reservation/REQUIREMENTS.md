@@ -1,6 +1,6 @@
 # Requirements of `robot_reservation`
 
-Revision 0.5.0, 2026-12-24. Status: DRAFT. It applies to the version after 0.2.0 of the package.
+Revision 0.5.0, 2026-12-25. Status: CHECKED. It applies to version 0.3.0 of the package.
 
 | Revision | Date | Change |
 |---|---|---|
@@ -145,4 +145,4 @@ Each requirement comes from one of the needs that the package answers.
 | RES-110 | The command `reservation report` shall tell, from the events that the node keeps, the time asked, used and waited of each name, and the time in which the robot was free, and from when the events count. | N7 | T |
 | RES-114 | `reservation run` shall write the warning of the end of the time in its own output. | N7 | T |
 
-Checked against: ISO/IEC/IEEE 29148:2018 and BCP 14 (RFC 2119, RFC 8174), 2026-12-24. Deviations: the needs are stated here and not in a separate document.
+Checked against: ISO/IEC/IEEE 29148:2018 and BCP 14 (RFC 2119, RFC 8174), 2026-12-25. Deviations: the needs are stated here and not in a separate document.
