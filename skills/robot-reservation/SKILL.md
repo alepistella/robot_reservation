@@ -9,20 +9,21 @@ A robot that runs `robot_reservation` gives control to one agent at a time. Your
 
 ## Before the first command
 
-The command `reservation` needs Python and no ROS 2:
+The command `reservation` needs Python, git to install it and, on Ubuntu, the package `python3-venv`; no ROS 2:
 
 ```bash
-pip install './robot_reservation[command]'
+python3 -m venv ~/reservation && . ~/reservation/bin/activate
+pip install "robot_reservation[command] @ git+https://github.com/alepistella/robot_reservation#subdirectory=robot_reservation"
 export RESERVATION_HOST=<computer of the gateway> RESERVATION_AS=<your name>
 ```
 
-`RESERVATION_PORT` (9091 unless told) and `RESERVATION_NAMESPACE` (the robot, when there are several) are given in the same way. Take one name and keep it for the whole work: it is written in the recording beside each of your commands.
+`RESERVATION_PORT` (9091 unless told) and `RESERVATION_NAMESPACE` (the robot, when there are several) are given in the same way. In a new shell activate the environment again. Take one name and keep it for the whole work: it is written in the recording beside each of your commands.
 
 ## The procedure
 
 1. Look: `reservation status --events 20` tells who has the robot, who waits and the last facts.
-2. Ask: `reservation reserve --for 10m --why "<what you will do>" --moves`. Declare the time you need and leave `--moves` out if the robot stays still. The command ends when the robot is yours. A request that moves the robot is offered only while the owner has a session open; where the robot is configured with `offer_before_session` it is offered in its turn, and you open the session after you have the robot.
-3. Command the robot on your channel: the names of its commands under your name, for example `reservation/<your name>/cmd_vel`. Commands sent anywhere else are refused.
+2. Ask: `reservation reserve --for 10m --why "<what you will do>" --moves`. Declare the time you need and leave `--moves` out if the robot stays still. The command ends when the robot is yours. A request that moves the robot is offered only while the owner has a session open: when the command says that motion waits for the session, tell the owner, who opens it with `reservation session open "<words>"`; where the robot is configured with `offer_before_session` it is offered in its turn, and you open the session with the same order after you have the robot.
+3. Command the robot on your channel: the names of its commands under your name, for example `reservation/<your name>/cmd_vel` in place of `cmd_vel`. With ROS 2: `ros2 topic pub -r 10 -t 50 -w 1 /reservation/<your name>/cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.2}}'`. Without, publish on the same name through rosbridge, at the computer and port of the gateway. Commands sent anywhere else are refused.
 4. Start `reservation watch` in the background. It ends at the first news that needs you, and prints the words to start it again with `--after`.
 5. Write what you do: `reservation note STEP "run 2 of 5"`, and `RESULT` or `ANOMALY` when there is one.
 6. Give the robot back as soon as you have finished, with the outcome: `reservation release "5 runs, all good"`.
@@ -45,9 +46,12 @@ When the work is one program, `reservation run --for 10m --why "<what>" --moves 
 - The stop of the robot is free for everybody: on your channel it passes also when the robot is not yours. Your channel is there from your first request. A name that never asked has no channel: it calls the stop service of the robot itself, which the gateway of the agents shows when the launch file names it in `free_services`.
 - A stop that you asked while the robot was yours is yours to release on your channel. Any other stop, also one that you asked before you took the robot, is not: it is released on the robot itself, or by you after the owner allows it with `reservation allow-stop-release`.
 - The session and the end of the reservation of another name are orders of the owner of the robot. Do not open or close the session unless the owner has told you that you may, and then open it before you reserve and close it while the robot is still yours, in place of the release: the close ends a reservation that moves the robot and the file with it, so the recording of the session is one file and the next name in the queue cannot take the robot inside your session. If your reservation keeps the robot still, release it after the close.
-- The service `record` is for a person who wants a recording with no reservation. Where the sessions are recorded do not call it: a recording that somebody asked would end. What you do is recorded with the session, or with your reservation when the robot is so configured. Where the owner has left the sessions out of the recordings (`record_sessions` false), who needs a recording asks it with `record` and ends it when the measure is over; nobody ends the one of another.
+- The service `record` is for a person who wants a recording with no reservation. Where the sessions are recorded do not call it: a recording that somebody asked would end. What you do is recorded with the session, or with your reservation when the robot is so configured. Where the owner has left the sessions out of the recordings (`record_sessions` false), who needs a recording asks it with `record` (`ros2 service call /reservation/record std_srvs/srv/SetBool "{data: true}"`, or the same call through rosbridge) and ends it when the measure is over; nobody ends the one of another.
+- After a restart of the robot that cut a recording asked with `record`, nothing starts again by itself: the timeline says so. Ask it again if you still need it.
 - If the robot is of another agent, wait for your turn or ask with `reservation ask-release "<why>"`. Do not ask again and again.
 - For two robots, reserve them one after the other, always in the same order.
+
+`reservation report` tells how long each name asked, used and waited for the robot, and how long nobody had it. Use it to declare a time near to what you need.
 
 ## Exit status
 

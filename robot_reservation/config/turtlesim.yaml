@@ -9,6 +9,10 @@
     offer_time: 5.0        # s, to take an offer
     warning_time: 10.0     # s, before the end of the declared time
     maximum_time: 600.0    # s, longest declared time
+    # Three more, with their defaults; README.md of the package tells the others:
+    # offer_before_session: false  # true: the holder opens the session itself
+    # record_sessions: true        # false: a session alone starts no file
+    # record_reservations: true    # false too: a file only when the service record asks it
     # <type> <name> [moves] [stop] [stop_release]
     topics:
       - geometry_msgs/msg/Twist cmd_vel moves

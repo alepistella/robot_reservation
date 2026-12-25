@@ -21,7 +21,10 @@ This is a tool for agents that cooperate. It is no protection against somebody w
 
 ## The command `reservation`
 
+It runs on a computer without ROS 2 and needs the Python package `roslibpy`, which the installation with `[command]` brings: see the [README of the repository](../README.md#let-an-agent-use-it). Without it `ros2 run robot_reservation reservation` ends with `No module named 'roslibpy'`.
+
 ```bash
+reservation session open "go"
 reservation reserve --as alfa --for 10m --why "straight at 0.2 m/s on the carpet" --moves
 reservation watch --as alfa
 reservation status --events 20
@@ -40,6 +43,10 @@ reservation report
 The node calls the services of the rosbag2 recorder: a file starts with the session, or with a reservation outside a session, and ends with it. While it records it asks the recorder every 5 s whether it still writes; if not, the timeline says so and a new file is started. A file has the date and time of its start as its name. A recorder in pause, as after a start with `--start-paused`, receives every topic of the robot and throws it away: with nothing to record the node stops it, and it receives none until the next file. The recorder named in `recorder` is for the node alone: a file that somebody else has put in pause is closed when the node starts again, and `resume` then writes nothing. A recorder that was killed and started again within a few seconds is not noticed, and receives every topic until the end of the next recording.
 
 The service `record` starts a file for who only wants to record: it takes no reservation, nobody waits for it, and it goes on until `record` ends it, also across a session, or a restart of the node while the recorder still writes. When the restart has cut the file, as after the power went, nothing starts by itself: the timeline says so, and who wants it asks it again, also before the recorder is back: the file starts when it is. The request has no name: whoever calls `record` can end the recording that another asked. The timeline tells the start and the end that were asked.
+
+```bash
+ros2 service call /reservation/record std_srvs/srv/SetBool "{data: true}"
+```
 
 With the parameters as they come, nothing that an agent does is left out of the recording: the file goes on as long as the session is open or somebody has the robot. Closing the session ends the reservation of a holder that moves the robot, and the file with it. A holder that keeps the robot still goes on after the close, and the file goes on with it until its release. Who wants one file for one session opens the session while the robot is free and closes it while it still has the robot: after a release with the session open, the next in the queue takes the robot in the same file.
 
@@ -86,6 +93,18 @@ Flags of a command: `moves`, refused to a reservation that did not declare motio
 A `suspend` that is latched lasts until its topic says otherwise: if the program that told it dies while it acts, nobody drives until it starts again. The topics are read with best effort, so that the commands of every publisher are seen.
 
 [config/turtlesim.yaml](config/turtlesim.yaml) is an example to start from.
+
+## Arguments of `reservation.launch.py`
+
+| Name | Default | Meaning |
+|---|---|---|
+| `config` | required | file of the parameters above |
+| `namespace` | empty | namespace of the robot; several, with spaces, for several robots |
+| `state_file`, `recorder`, `recording_directory` | empty | as the parameters; with several robots, a file and a directory for each |
+| `readings` | `odom joint_states imu/* scan battery_state` | topics that the agents may read through the gateway, with spaces |
+| `free_services` | empty | services that the agents may call with no reservation, such as the request of the stop |
+| `gateway` | true | start the rosbridge gateway of the agents |
+| `port` | 9091 | its port |
 
 ## Quality
 

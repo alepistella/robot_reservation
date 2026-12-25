@@ -37,24 +37,24 @@ docker run --rm robot_reservation
 Three agents ask for the same turtle of turtlesim, wait their turns and draw. Then the timeline is read back from the recording:
 
 ```text
-15:26:14.626  ASKED          alfa       draw a figure; 30 s; moves
-15:26:14.636  ASKED          beta       draw a figure; 30 s; moves
-15:26:14.638  SESSION_OPENED -          go, I am here
-15:26:14.639  ASKED          gamma      draw a figure; 30 s; moves
-15:26:15.223  RECORDER       -          recording /tmp/r/20261222_152614
-15:26:15.324  OFFERED        alfa       to take in 5 s
-15:26:15.647  SENT           beta       cmd_vel: 2 messages in 0.1 s
-15:26:15.648  REFUSED        beta       cmd_vel not passed: the robot is reserved by alfa
+06:41:23.447  SESSION_OPENED -          go, I am here
+06:41:23.863  ASKED          beta       draw a figure; 30 s; moves
+06:41:24.811  OFFERED        beta       to take in 5 s
+06:41:25.105  ASKED          alfa       draw a figure; 30 s; moves
+06:41:25.237  TAKEN          beta       for 30 s
+06:41:25.494  SENT           beta       cmd_vel: 164 messages in 8.3 s
+06:41:26.002  ASKED          gamma      draw a figure; 30 s; moves
+06:41:26.305  REFUSED        alfa       cmd_vel not passed: the robot is reserved by beta
 ...
-15:26:28.313  RELEASED       beta       figure drawn
-15:26:28.320  OFFERED        gamma      to take in 5 s
-15:26:28.466  TAKEN          gamma      for 30 s
-15:26:28.487  CALLED         gamma      set_pen
-15:26:28.504  CALLED         gamma      teleport_absolute
-15:26:28.520  CALLED         gamma      set_pen
-15:26:28.521  SENT           gamma      cmd_vel: 148 messages in 7.4 s
-15:26:35.947  RELEASED       gamma      figure drawn
-15:26:39.705  SESSION_CLOSED -          done, thank you
+06:41:38.362  RELEASED       alfa       figure drawn (4 s used of 30 s)
+06:41:38.411  OFFERED        gamma      to take in 5 s
+06:41:38.422  TAKEN          gamma      for 30 s
+06:41:38.451  CALLED         gamma      set_pen
+06:41:38.468  CALLED         gamma      teleport_absolute
+06:41:38.484  CALLED         gamma      set_pen
+06:41:38.488  SENT           gamma      cmd_vel: 148 messages in 7.4 s
+06:41:45.918  RELEASED       gamma      figure drawn (7 s used of 30 s)
+06:41:49.224  SESSION_CLOSED -          done, thank you
 ```
 
 Two more stories are explained below. They run the same way:
@@ -64,7 +64,7 @@ docker run --rm robot_reservation tools/demo.sh time     # one forgets to releas
 docker run --rm robot_reservation tools/demo.sh guard    # a program of the robot acts from below
 ```
 
-With ROS 2 on your computer you see the turtle draw. The first launch is with no reservation, the second with it:
+With ROS 2 on your computer, its `setup.bash` sourced and rosdep initialised, you see the turtle draw. The first launch is with no reservation, the second with it:
 
 ```bash
 mkdir -p ~/ws/src && cd ~/ws/src
@@ -93,7 +93,7 @@ Everybody reads the robot at any time, with no reservation.
 | warning | `warning_time` before the end. `extend` gives more, up to `maximum_time` |
 | silence | with nothing from the holder for `idle_time` while somebody waits, the holder is told once. Nothing is taken from it |
 | release asked | one in the queue asks, the holder answers. Silence does not cut the declared time |
-| end | `release`, with the outcome in words, or the end of the time |
+| end | `release`, with the outcome in words, or the end of the time. The timeline tells the time used and the time asked |
 
 A request that moves the robot is offered only while a session is open. The owner opens it when the robot may move, and closes it at the end. Where the agents open the session themselves, the parameter `offer_before_session` keeps the place of such a request in the queue: it is offered in its turn, and nothing moves until the session is open.
 
@@ -115,7 +115,7 @@ The node stands between the agents and the robot, not between the robot and itse
 
 ## Put your robot in it
 
-List the commands of your robot, topics and services, in a file of parameters. [turtlesim.yaml](robot_reservation/config/turtlesim.yaml) is the one of the demo. For a robot with an emergency stop:
+List the commands of your robot, topics and services, in a file of parameters. [turtlesim.yaml](robot_reservation/config/turtlesim.yaml) is the one of the demo. One line in `topics` is enough to begin: a robot with no emergency stop leaves out `services` and `watches`. For a robot with one:
 
 ```yaml
 /**/reservation:
@@ -129,7 +129,13 @@ List the commands of your robot, topics and services, in a file of parameters. [
       - stop std_msgs/msg/Bool emergency data true stop latched
 ```
 
-Start the recorder of ROS 2 in one terminal and the reservation in another:
+Start the reservation beside the robot:
+
+```bash
+ros2 launch robot_reservation reservation.launch.py config:=my_robot.yaml
+```
+
+To have everything recorded, start the recorder of ROS 2 in one terminal and the reservation in another:
 
 ```bash
 ros2 bag record --all-topics --start-paused -o ~/bags/idle_$(date +%s)
@@ -140,7 +146,17 @@ ros2 launch robot_reservation reservation.launch.py config:=my_robot.yaml \
     recorder:=/rosbag2_recorder recording_directory:=$HOME/bags state_file:=$HOME/reservations.json
 ```
 
-The node starts and stops the recorder of ROS 2: one file for each session, which goes on until the release when somebody still has the robot at the close. After a restart the holder and the queue go on, and so does a recording that is still being written. The parameters are in the [README of the package](robot_reservation/README.md).
+The node starts and stops the recorder of ROS 2: one file for each session, which goes on until the release when somebody still has the robot at the close. After a restart the holder and the queue go on, and so does a recording that is still being written. The parameters and the arguments of the launch file are in the [README of the package](robot_reservation/README.md).
+
+Three parameters fit the reservation to the way you work:
+
+| You want | Set |
+|---|---|
+| the agents open the session themselves, each after it has the robot | `offer_before_session: true` |
+| no file for a session that is only open | `record_sessions: false` |
+| a file only when somebody asks it | `record_sessions: false` and `record_reservations: false` |
+
+Who wants a file with no reservation asks it with `ros2 service call /reservation/record std_srvs/srv/SetBool "{data: true}"`, and ends it with `false`.
 
 ### Several robots
 
@@ -161,15 +177,35 @@ The launch file then takes `recorder:=rosbag2_recorder`, with no slash before it
 
 An agent on another computer needs Python and no ROS 2. The launch file opens a rosbridge gateway, port 9091, that shows the readings, the reservation and the channels, and no direct command or action of the robot. An agent that reaches ROS through rosbridge, by an MCP server or a script, sends its commands on the names of its channel.
 
+On the computer of the agent, with git and, on Ubuntu, the package `python3-venv`, in a terminal where ROS 2 is not sourced:
+
 ```bash
-pip install './robot_reservation[command]'
+python3 -m venv ~/reservation && . ~/reservation/bin/activate
+pip install "robot_reservation[command] @ git+https://github.com/alepistella/robot_reservation#subdirectory=robot_reservation"
+```
+
+You open the session when the robot may move. Until then a request with `--moves` waits:
+
+```bash
+reservation --host robot.local session open "go, the floor is free"
+```
+
+The agent asks the robot, works and gives it back:
+
+```bash
 export RESERVATION_HOST=robot.local RESERVATION_AS=alfa
 reservation reserve --for 10m --why "straight at 0.2 m/s on the carpet" --moves
 reservation note STEP "run 2 of 5"
 reservation release "5 runs, all good"
 ```
 
-In one line, with a program that does the work: `reservation run --for 10m --why "straight at 0.2 m/s" --moves -- ./trial.sh`. The robot is given back as soon as the program ends.
+In one line, with a program that does the work: `reservation run --for 10m --why "straight at 0.2 m/s" --moves -- ./trial.sh`. The robot is given back as soon as the program ends. The program sends its commands on the channel of its name. With ROS 2, `trial.sh` can be:
+
+```bash
+ros2 topic pub -r 10 -t 50 -w 1 /reservation/alfa/cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.2}}'
+```
+
+At the end, `reservation session close "done"` closes the session, and `reservation report` tells how long each name asked, used and waited for the robot, and how long nobody had it.
 
 `reservation reserve` ends when the robot is yours, and `reservation watch` ends at the first news that needs you: release asked, time nearly over, suspension. Left in the background, their end wakes the agent.
 
@@ -179,7 +215,7 @@ An agent does not know by itself that the robot is shared. [skills/robot-reserva
 
 To use it:
 
-1. Install the command where the agent works: `pip install './robot_reservation[command]'`.
+1. Install the command where the agent works, as above.
 2. Give the agent its name and the computer of the gateway: `RESERVATION_AS` and `RESERVATION_HOST`.
 3. Give the agent the skill. Where the agent loads skills from a folder, copy `skills/robot-reservation/` there. Otherwise put the text of `SKILL.md` in its instructions.
 
@@ -210,6 +246,8 @@ Several recordings, of several robots too, make one timeline. The events are the
 twist_mux and this package work together: the reservation takes the place of one of its inputs.
 
 ## Limits
+
+It passes topics and services. The actions of ROS 2, such as a goal of Nav2, do not go through it: give the agents a topic or a service that starts them.
 
 It is for agents that cooperate. It carries no authentication, and who reaches `cmd_vel` directly can still command the robot: the node sees it, writes it in the timeline and suspends the holder. It is no safety function: the stop of your robot stays its own.
 

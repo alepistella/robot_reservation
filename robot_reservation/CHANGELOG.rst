@@ -4,7 +4,7 @@ Changelog for package robot_reservation
 
 Forthcoming
 -----------
-* A recorder in pause with nothing to record is stopped: before, after its start and until the first file, it received every topic of the robot. On a rover with a camera that took 0.65 of a core
+* A recorder in pause with nothing to record is stopped: before, after its start and until the first file, it received every topic of the robot. On a robot with a camera that took 0.65 of a core
 * The end of a reservation tells in the timeline the time used and the time asked
 * Parameter ``offer_before_session``, false as before: when true, a request that moves the robot is not passed over in the queue while no session is open; its commands that move are refused until the holder opens one
 * Parameter ``record_sessions``, true as before: when false, a session is not recorded for being open. With ``record_reservations`` false too, only what the service ``record`` asks is recorded
