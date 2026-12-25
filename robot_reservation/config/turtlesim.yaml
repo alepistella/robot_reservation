@@ -16,6 +16,8 @@
     # <type> <name> [moves] [stop] [stop_release]
     topics:
       - geometry_msgs/msg/Twist cmd_vel moves
+    # From ROS 2 Lyrical on the services of the turtle are of turtlesim_msgs/srv/...:
+    # write that name here. The demo changes it by itself.
     services:
       - turtlesim/srv/SetPen set_pen
       - turtlesim/srv/TeleportAbsolute teleport_absolute moves

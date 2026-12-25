@@ -115,7 +115,7 @@ The node stands between the agents and the robot, not between the robot and itse
 
 ## Put your robot in it
 
-List the commands of your robot, topics and services, in a file of parameters. [turtlesim.yaml](robot_reservation/config/turtlesim.yaml) is the one of the demo. One line in `topics` is enough to begin: a robot with no emergency stop leaves out `services` and `watches`. For a robot with one:
+List the commands of your robot, topics and services, in a file of parameters. [turtlesim.yaml](robot_reservation/config/turtlesim.yaml) is the one of the demo; from Lyrical on its two services are of `turtlesim_msgs`, a name that the demo changes by itself and you change in your copy. One line in `topics` is enough to begin: a robot with no emergency stop leaves out `services` and `watches`. For a robot with one:
 
 ```yaml
 /**/reservation:
