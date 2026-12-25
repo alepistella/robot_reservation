@@ -218,6 +218,8 @@ class ReservationNode(Node):
 
     def _on_record(self, request: Any, response: Any) -> Any:
         """Start or end a recording that needs no reservation."""
+        if request.data and not self._recorder.recorder:
+            return fill(response, Answer(False, 'no recorder is named in the parameters'))
         answer = self.rules.set_recording(self._now(), request.data)
         # Now and not at the next tick: an end and a start may come between two.
         self._recorder.wanted = self.rules.recording_wanted

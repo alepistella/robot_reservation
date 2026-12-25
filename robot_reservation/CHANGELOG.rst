@@ -9,6 +9,8 @@ Forthcoming
 * Parameter ``offer_before_session``, false as before: when true, a request that moves the robot is not passed over in the queue while no session is open; its commands that move are refused until the holder opens one
 * Parameter ``record_sessions``, true as before: when false, a session is not recorded for being open. With ``record_reservations`` false too, only what the service ``record`` asks is recorded
 * A recording that ``record`` asked and that a restart has cut is not started again by itself; before, a new file began. Who asks it again before the recorder is back has its file when the recorder answers
+* Service ``record`` is refused on a robot with no recorder; before, it was accepted and nothing was recorded
+* A request that waits for the session is told the order that opens it, and the command ``reservation`` without ``roslibpy`` tells the order that installs it
 * Order ``reservation run``: takes the robot, runs a program and gives the robot back when it ends; ends the program when the reservation ends before
 * Order ``reservation report``: time asked, used and waited of each name, and the time in which the robot was free
 

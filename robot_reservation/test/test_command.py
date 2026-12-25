@@ -647,3 +647,15 @@ def test_report_with_no_answer(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(fake, 'call', off)
     assert run(fake, 'report') == command.NOT_THERE
+
+
+@pytest.mark.req('RES-119')
+def test_a_missing_library_is_told_with_its_installation(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """As after the build of the workspace, where nothing has installed roslibpy."""
+    monkeypatch.setitem(sys.modules, 'roslibpy', None)
+    assert command.main(['status']) == command.BROKEN
+    told = capsys.readouterr().err
+    assert 'roslibpy' in told and 'pip install' in told and '[command]' in told
+    assert 'Traceback' not in told

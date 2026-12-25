@@ -853,6 +853,14 @@ def test_a_recording_that_was_asked_goes_on_after_a_restart(desk: Desk) -> None:
     assert after.rules.ready and not after.rules.recording_wanted
 
 
+@pytest.mark.req('RES-120')
+def test_who_waits_for_the_session_is_told_how_it_is_opened(desk: Desk) -> None:
+    """Only who moves the robot waits for it, and only its answer says so."""
+    ask = desk.rules.request
+    assert 'reservation session open' in ask(desk.now, 'alfa', 'test', 60.0, True).message
+    assert 'session' not in ask(desk.now, 'beta', 'test', 60.0, False).message
+
+
 @pytest.mark.req('RES-117')
 def test_after_a_restart_a_recording_can_be_asked_anew(desk: Desk) -> None:
     """Until it is known whether the one of before goes on, a request is a new one."""

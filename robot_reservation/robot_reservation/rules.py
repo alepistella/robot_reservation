@@ -242,7 +242,8 @@ class Reservations(StateMachine):
         position = self.queue.index(entry) + 1
         message = 'number %d in the queue' % position
         if self._waits_for_session(entry):
-            message += '; motion waits for the session of the owner'
+            message += '; motion waits for the session, that the owner opens with: '
+            message += 'reservation session open "go"'
         return Answer(True, message, entry.number, position, self.expected_start(now, entry))
 
     def take(self, now: float, number: int) -> Answer:

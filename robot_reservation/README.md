@@ -21,7 +21,7 @@ This is a tool for agents that cooperate. It is no protection against somebody w
 
 ## The command `reservation`
 
-It runs on a computer without ROS 2 and needs the Python package `roslibpy`, which the installation with `[command]` brings: see the [README of the repository](../README.md#let-an-agent-use-it). Without it `ros2 run robot_reservation reservation` ends with `No module named 'roslibpy'`.
+It runs on a computer without ROS 2 and needs the Python package `roslibpy`, which the installation with `[command]` brings: see the [README of the repository](../README.md#let-an-agent-use-it). Without it `ros2 run robot_reservation reservation` tells the order that installs it.
 
 ```bash
 reservation session open "go"
@@ -68,7 +68,7 @@ Topics and services are in the namespace of the node, `reservation/`. Definition
 | `take`, `release`, `ask_release`, `answer`, `resume` | `ReservationCommand` | acts of the agents, with the number of the reservation and a text |
 | `end`, `allow_stop_release` | `ReservationCommand` | acts of the owner, with the words |
 | `extend`, `note`, `session` | `ExtendReservation`, `AddNote`, `SetSession` | more time, a line of the timeline, the session of the owner |
-| `record` | `std_srvs/SetBool` | start and end of a recording that needs no reservation; refused when something is recorded already |
+| `record` | `std_srvs/SetBool` | start and end of a recording that needs no reservation; refused when something is recorded already, or with no recorder |
 | `get_events` | `GetEvents` | the timeline after an event, for who was not listening |
 | `<name>/<command>` | as the command | channel of each agent, opened at its first request |
 

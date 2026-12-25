@@ -349,6 +349,19 @@ def test_a_recording_cut_by_a_restart_waits_to_be_asked_again(
         robot.close()
 
 
+@pytest.mark.req('RES-118')
+def test_no_recording_without_a_recorder(robot: Any) -> None:
+    """A robot with no recorder says so, with the session closed and open."""
+    client = robot.node.create_client(SetBool, 'reservation/record')
+    assert robot.spin(5.0, client.service_is_ready)
+    for is_open in (False, True):
+        if is_open:
+            robot.call(SetSession, 'session', open=True, text='go')
+        answer = robot.answer(client, SetBool.Request(data=True))
+        assert not answer.success
+        assert 'no recorder' in answer.message
+
+
 @pytest.mark.req('RES-117')
 @pytest.mark.parametrize('ended', [True, False])
 def test_a_recording_asked_before_the_recorder_is_back(ended: bool, tmp_path: Path) -> None:

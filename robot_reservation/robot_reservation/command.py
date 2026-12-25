@@ -3,11 +3,11 @@
 """
 Command `reservation`: the reservation from a computer without ROS 2, through the gateway.
 
-    reservation reserve --as t5 --for 10m --why "straight, 0.2 m/s, carpet" --moves
-    reservation note --as t5 STEP "run 2 of 5"
-    reservation watch --as t5
-    reservation release --as t5 "5 runs, all good"
-    reservation run --as t5 --for 10m --why "straight, 0.2 m/s" --moves -- ./trial.sh
+    reservation reserve --as alfa --for 10m --why "straight, 0.2 m/s, carpet" --moves
+    reservation note --as alfa STEP "run 2 of 5"
+    reservation watch --as alfa
+    reservation release --as alfa "5 runs, all good"
+    reservation run --as alfa --for 10m --why "straight, 0.2 m/s" --moves -- ./trial.sh
 
 `reserve` and `watch` end when there is something to do: left in the
 background, their end wakes who started them. Exit status: 0 done, 1 refused,
@@ -49,6 +49,10 @@ STATE_S = 5.0
 BELL_S = 0.2
 TERM_S = 10.0
 LOST_S = 30.0  # without an answer: a gateway that starts again takes less
+INSTALL = (
+    'pip install "robot_reservation[command] @ '
+    'git+https://github.com/alepistella/robot_reservation#subdirectory=robot_reservation"'
+)
 UNITS = {'s': 1.0, 'm': 60.0, 'h': 3600.0}
 
 
@@ -56,12 +60,19 @@ class NotThereError(Exception):
     """The robot, its gateway or the reservation does not answer."""
 
 
+class NoLibraryError(Exception):
+    """The library that speaks to the gateway is not installed."""
+
+
 class Gateway:
     """The reservation seen through rosbridge; one connection for each run."""
 
     def __init__(self, host: str, port: int, namespace: str) -> None:
         """Make the gateway."""
-        import roslibpy  # here, so that the rest is tested without it
+        try:
+            import roslibpy  # here, so that the rest is tested without it
+        except ModuleNotFoundError as error:
+            raise NoLibraryError(str(error)) from error
 
         self._library = roslibpy
         self._root = ('/' + namespace.strip('/')).rstrip('/') + '/reservation/'
@@ -586,6 +597,9 @@ def main(
     except NotThereError as error:
         print('the robot is off or not reachable: %s' % error, file=sys.stderr)
         return NOT_THERE
+    except NoLibraryError as error:
+        print('%s; in a virtual environment: %s' % (error, INSTALL), file=sys.stderr)
+        return BROKEN
     except KeyboardInterrupt:
         return REFUSED
     except Exception:
