@@ -247,6 +247,8 @@ twist_mux and this package work together: the reservation takes the place of one
 
 ## Limits
 
+It passes commands and sends none of its own. When a reservation ends or is suspended, a robot that keeps its last velocity goes on with it: let the robot stop by itself when the commands cease, with a time-out in its driver.
+
 It passes topics and services. The actions of ROS 2, such as a goal of Nav2, do not go through it: give the agents a topic or a service that starts them.
 
 It is for agents that cooperate. It carries no authentication, and who reaches `cmd_vel` directly can still command the robot: the node sees it, writes it in the timeline and suspends the holder. It is no safety function: the stop of your robot stays its own.
