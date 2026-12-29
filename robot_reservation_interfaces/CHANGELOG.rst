@@ -2,6 +2,10 @@
 Changelog for package robot_reservation_interfaces
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+0.3.1 (2026-12-29)
+------------------
+* No change
+
 0.3.0 (2026-12-25)
 ------------------
 * No change

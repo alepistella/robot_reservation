@@ -2,8 +2,8 @@
 Changelog for package robot_reservation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.3.1 (2026-12-29)
+------------------
 * ``colcon test`` runs the tests with pytest; before, it looked for them with unittest, found none and failed, as on the ROS build farm
 * ``ros2bag`` and ``ros2launch`` are dependencies: the demo records with the first and is started with the second, and an installation from packages alone did not have them. ``ros2run`` is a dependency of the tests
 * ``tools/farm.Dockerfile`` builds and tests the packages as the ROS build farm does, with only the declared dependencies; the continuous integration runs it on Jazzy and Lyrical

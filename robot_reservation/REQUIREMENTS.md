@@ -1,6 +1,6 @@
 # Requirements of `robot_reservation`
 
-Revision 0.5.0, 2026-12-25. Status: CHECKED. It applies to version 0.3.0 of the package.
+Revision 0.5.0, 2026-12-25. Status: CHECKED. It applies to version 0.3.1 of the package.
 
 | Revision | Date | Change |
 |---|---|---|
