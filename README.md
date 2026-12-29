@@ -259,6 +259,6 @@ The animations of this page, and three more, are in [docs/videos](docs/videos/RE
 
 ## Quality
 
-More than 200 tests, coverage by lines and branches held above 90%, types checked, ROS 2 style, shell scripts by ShellCheck, licence and author of every file by REUSE 3.3: `tools/check.sh` runs all of it in the image above, and the continuous integration on every change. The node is made of three state machines: the [design](robot_reservation/DESIGN.md) has every state and transition, and every [requirement](robot_reservation/REQUIREMENTS.md) names the tests that check it. Quality Level 4 of REP 2004: [declaration](robot_reservation/QUALITY_DECLARATION.md).
+More than 200 tests, coverage by lines and branches held above 90%, types checked, ROS 2 style, shell scripts by ShellCheck, licence and author of every file by REUSE 3.3: `tools/check.sh` runs all of it in the image above, and the continuous integration on every change, together with the build and the tests as the ROS build farm runs them. The node is made of three state machines: the [design](robot_reservation/DESIGN.md) has every state and transition, and every [requirement](robot_reservation/REQUIREMENTS.md) names the tests that check it. Quality Level 4 of REP 2004: [declaration](robot_reservation/QUALITY_DECLARATION.md).
 
 It was born for [Blackjack Rover](https://github.com/alepistella/blackjack). If you try it on your robot, [open an issue](https://github.com/alepistella/robot_reservation/issues) with your configuration: I would like to collect them here.

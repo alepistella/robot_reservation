@@ -9,7 +9,14 @@ docker build -t robot_reservation .
 docker run --rm robot_reservation tools/check.sh
 ```
 
-It must end with `failed steps: 0`. The rules of the reservation are in `rules.py`, with no ROS inside: a change of behaviour starts from a requirement in `REQUIREMENTS.md` and a test that names it. States and transitions are in `states.py` and in `DESIGN.md`, and a test keeps the two equal. Every source file carries its SPDX lines, a file that cannot is listed in `REUSE.toml`, and the licence of a contribution is Apache-2.0: `reuse lint` must find nothing. Sign every commit off with `git commit -s` ([Developer Certificate of Origin](https://developercertificate.org/)).
+It must end with `failed steps: 0`. After a change of the dependencies or of the tests, run also what the ROS build farm runs, with only the dependencies declared in the `package.xml` files:
+
+```bash
+docker build -f tools/farm.Dockerfile -t robot_reservation_farm .
+docker run --rm robot_reservation_farm
+```
+
+It must end with `0 errors, 0 failures`. The rules of the reservation are in `rules.py`, with no ROS inside: a change of behaviour starts from a requirement in `REQUIREMENTS.md` and a test that names it. States and transitions are in `states.py` and in `DESIGN.md`, and a test keeps the two equal. Every source file carries its SPDX lines, a file that cannot is listed in `REUSE.toml`, and the licence of a contribution is Apache-2.0: `reuse lint` must find nothing. Sign every commit off with `git commit -s` ([Developer Certificate of Origin](https://developercertificate.org/)).
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): subject`. Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html); below 1.0.0 an interface may change between minor versions. The change log of each package is its `CHANGELOG.rst`, in the format that the release tools of ROS 2 read.
 

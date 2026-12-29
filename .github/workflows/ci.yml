@@ -42,3 +42,21 @@ jobs:
         run: docker build --build-arg ROS_DISTRO=${{ matrix.ros }} -t robot_reservation .
       - name: Style, types, tests, coverage and demo
         run: docker run --rm robot_reservation tools/check.sh
+
+  farm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {ros: jazzy, ubuntu: noble}
+          - {ros: lyrical, ubuntu: resolute}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Only the declared dependencies
+        run: >-
+          docker build -f tools/farm.Dockerfile --build-arg ROS_DISTRO=${{ matrix.ros }}
+          --build-arg UBUNTU=${{ matrix.ubuntu }} -t robot_reservation_farm .
+      - name: Build and test as the ROS build farm does
+        run: docker run --rm robot_reservation_farm

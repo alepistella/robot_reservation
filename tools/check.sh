@@ -67,7 +67,7 @@ report() {
 }
 
 step 'lint (flake8, ROS 2 style)' python3 -m flake8 .
-step 'shell scripts (ShellCheck)' shellcheck ../tools/check.sh ../tools/demo.sh
+step 'shell scripts (ShellCheck)' shellcheck ../tools/check.sh ../tools/demo.sh ../tools/farm.sh
 step 'types (mypy)' python3 -m mypy --config-file setup.cfg robot_reservation
 
 # the coverage follows the node into the process that the system tests start
