@@ -22,7 +22,8 @@ setup(
     ],
     install_requires=['setuptools'],
     # The command for the agents runs on a computer without ROS 2.
-    extras_require={'command': ['roslibpy>=2.1,<3']},
+    # With 'test', colcon runs the tests with pytest; without, with unittest, that finds none.
+    extras_require={'command': ['roslibpy>=2.1,<3'], 'test': ['pytest']},
     zip_safe=True,
     maintainer='Alessandro Pistella',
     maintainer_email='pistella.alessandro@gmail.com',

@@ -2,6 +2,12 @@
 Changelog for package robot_reservation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* ``colcon test`` runs the tests with pytest; before, it looked for them with unittest, found none and failed, as on the ROS build farm
+* ``ros2bag`` and ``ros2launch`` are dependencies: the demo records with the first and is started with the second, and an installation from packages alone did not have them. ``ros2run`` is a dependency of the tests
+* ``tools/farm.Dockerfile`` builds and tests the packages as the ROS build farm does, with only the declared dependencies; the continuous integration runs it on Jazzy and Lyrical
+
 0.3.0 (2026-12-25)
 ------------------
 * A recorder in pause with nothing to record is stopped: before, after its start and until the first file, it received every topic of the robot. On a robot with a camera that took 0.65 of a core
